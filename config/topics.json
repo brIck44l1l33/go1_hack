@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {
+      "name": "/control/manual_cmd_vel",
+      "type": "geometry_msgs/msg/Twist",
+      "owner": "teleop",
+      "bag_required": false,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/control/nav_cmd_vel",
+      "type": "geometry_msgs/msg/Twist",
+      "owner": "nav2_final_output",
+      "bag_required": false,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/cmd_vel",
+      "type": "geometry_msgs/msg/Twist",
+      "owner": "go1_control",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/control/joint_command",
+      "type": "go1_interfaces/msg/JointCommand",
+      "owner": "custom_gait",
+      "bag_required": false,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/tf",
+      "type": "tf2_msgs/msg/TFMessage",
+      "owner": "tf_broadcasters",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/tf_static",
+      "type": "tf2_msgs/msg/TFMessage",
+      "owner": "static_tf",
+      "bag_required": true,
+      "qos": "transient_local"
+    },
+    {
+      "name": "/odom",
+      "type": "nav_msgs/msg/Odometry",
+      "owner": "state_estimator",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/map",
+      "type": "nav_msgs/msg/OccupancyGrid",
+      "owner": "slam_or_map_server",
+      "bag_required": true,
+      "qos": "transient_local"
+    },
+    {
+      "name": "/scan",
+      "type": "sensor_msgs/msg/LaserScan",
+      "owner": "lidar_adapter",
+      "bag_required": true,
+      "qos": "sensor_data"
+    },
+    {
+      "name": "/global_costmap/costmap",
+      "type": "nav_msgs/msg/OccupancyGrid",
+      "owner": "nav2",
+      "bag_required": true,
+      "qos": "transient_local"
+    },
+    {
+      "name": "/local_costmap/costmap",
+      "type": "nav_msgs/msg/OccupancyGrid",
+      "owner": "nav2",
+      "bag_required": true,
+      "qos": "transient_local"
+    },
+    {
+      "name": "/camera/left/image_raw/compressed",
+      "type": "sensor_msgs/msg/CompressedImage",
+      "owner": "camera_left",
+      "bag_required": true,
+      "qos": "sensor_data"
+    },
+    {
+      "name": "/camera/right/image_raw/compressed",
+      "type": "sensor_msgs/msg/CompressedImage",
+      "owner": "camera_right",
+      "bag_required": true,
+      "qos": "sensor_data"
+    },
+    {
+      "name": "/camera/front/image_raw/compressed",
+      "type": "sensor_msgs/msg/CompressedImage",
+      "owner": "camera_front",
+      "bag_required": true,
+      "qos": "sensor_data"
+    },
+    {
+      "name": "/perception/aruco/detections",
+      "type": "go1_interfaces/msg/MarkerDetections",
+      "owner": "aruco_detector",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/perception/aruco/unique_ids",
+      "type": "go1_interfaces/msg/MarkerDetections",
+      "owner": "marker_collector",
+      "bag_required": true,
+      "qos": "transient_local"
+    },
+    {
+      "name": "/imu/data",
+      "type": "sensor_msgs/msg/Imu",
+      "owner": "go1_driver",
+      "bag_required": false,
+      "qos": "sensor_data"
+    },
+    {
+      "name": "/joint_states",
+      "type": "sensor_msgs/msg/JointState",
+      "owner": "go1_driver",
+      "bag_required": false,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/mission/final_goal",
+      "type": "geometry_msgs/msg/PoseStamped",
+      "owner": "rviz_goal_tool",
+      "bag_required": false,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/plan",
+      "type": "nav_msgs/msg/Path",
+      "owner": "nav2_planner",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/global_costmap/costmap_updates",
+      "type": "map_msgs/msg/OccupancyGridUpdate",
+      "owner": "nav2",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    },
+    {
+      "name": "/local_costmap/costmap_updates",
+      "type": "map_msgs/msg/OccupancyGridUpdate",
+      "owner": "nav2",
+      "bag_required": true,
+      "qos": "reliable_volatile"
+    }
+  ]
+}

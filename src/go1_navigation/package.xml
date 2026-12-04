@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>go1_navigation</name><version>0.1.0</version>
+  <description>Go1 onsite: go1_navigation</description>
+  <maintainer email="team@example.invalid">Go1 Team (replace contact)</maintainer>
+  <license>LicenseRef-Pending-Team-Decision</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

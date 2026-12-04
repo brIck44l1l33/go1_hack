@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "head_base_image": "UNSET",
+  "camera_base_image": "UNSET",
+  "ros_distro": "UNSET",
+  "jetpack_version": "UNSET",
+  "freedog_sdk_url": "UNSET",
+  "freedog_sdk_commit": "UNSET",
+  "camera_sdk_url": "UNSET",
+  "camera_sdk_commit": "UNSET",
+  "team_ros_domain_id": "UNSET",
+  "aruco_dictionary": "UNSET",
+  "lidar_model": "UNSET",
+  "calibration_verified": false,
+  "sdk_safety_verified": false,
+  "hardware_watchdog_verified": false
+}

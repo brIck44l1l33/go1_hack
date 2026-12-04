@@ -1,0 +1,14 @@
+{
+  "attempt_id": "UNSET",
+  "task": null,
+  "release_tag": "UNSET",
+  "source_commit": "UNSET",
+  "gait_id": "UNSET",
+  "started_at_utc": "UNSET",
+  "ended_at_utc": "UNSET",
+  "bag_nextcloud_url": "UNSET",
+  "physical_goal_reached": false,
+  "collision_episodes": null,
+  "unique_marker_ids": [],
+  "notes": "Шаблон; результаты не заполнены"
+}

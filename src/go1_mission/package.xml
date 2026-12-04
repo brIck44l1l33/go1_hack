@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>go1_mission</name><version>0.1.0</version>
+  <description>Go1 onsite team architecture scaffold: go1_mission</description>
+  <maintainer email="team@example.invalid">Go1 Team (replace contact)</maintainer>
+  <license>LicenseRef-Pending-Team-Decision</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

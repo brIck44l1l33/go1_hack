@@ -1,0 +1,20 @@
+{
+  "policy_id": "UNSET",
+  "artifact_url": "UNSET",
+  "sha256": "UNSET",
+  "robot": "Unitree Go1",
+  "training_git_commit": "UNSET",
+  "runtime": "UNSET",
+  "observation_order": [],
+  "history_length": null,
+  "joint_order": [],
+  "default_joint_angles_rad": [],
+  "action_scale_rad": [],
+  "joint_signs": [],
+  "kp": [],
+  "kd": [],
+  "policy_hz": null,
+  "control_hz": null,
+  "normalization": "UNSET",
+  "successful_task1_trial": "UNSET"
+}

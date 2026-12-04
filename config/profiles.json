@@ -1,0 +1,18 @@
+{
+  "dev": {
+    "command_source": "disabled",
+    "gait": "none"
+  },
+  "gait": {
+    "command_source": "manual",
+    "gait": "custom"
+  },
+  "mapping": {
+    "command_source": "manual",
+    "gait": "stock"
+  },
+  "navigation": {
+    "command_source": "navigation",
+    "gait": "stock"
+  }
+}

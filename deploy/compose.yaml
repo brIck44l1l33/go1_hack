@@ -1,0 +1,25 @@
+services:
+  head:
+    profiles: [head]
+    image: ${HEAD_IMAGE:?Set HEAD_IMAGE}
+    network_mode: host
+    init: true
+    environment:
+      TEAM_ROS_DOMAIN_ID: ${TEAM_ROS_DOMAIN_ID:?Set assigned domain}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?Set assigned domain}
+      ROS_LOCALHOST_ONLY: '0'
+    volumes:
+      - ${ATTEMPTS_DIR:-./attempts}:/data/attempts
+    command: [ros2, launch, go1_bringup, dev.launch.py]
+    restart: 'no'
+  camera:
+    profiles: [camera]
+    image: ${CAMERA_IMAGE:?Set CAMERA_IMAGE}
+    network_mode: host
+    init: true
+    environment:
+      TEAM_ROS_DOMAIN_ID: ${TEAM_ROS_DOMAIN_ID:?Set assigned domain}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?Set assigned domain}
+      ROS_LOCALHOST_ONLY: '0'
+    command: [ros2, launch, go1_cameras, camera.launch.py, 'side:=${CAMERA_SIDE:?Set left or right}']
+    restart: 'no'
