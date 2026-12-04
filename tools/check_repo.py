@@ -53,7 +53,7 @@ def check(root=ROOT, hardware=False):
         for dep in package.findall('exec_depend') + package.findall('depend'):
             if dep.text.startswith('go1_') and dep.text not in packages:
                 raise ValueError('Unknown internal dependency: ' + dep.text)
-    for base in ['src', 'tools', 'tests']:
+    for base in ['src', 'tools', 'tests', 'docker']:
         for path in (root / base).rglob('*.py'):
             ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     for base in ['config', 'deploy', 'models', 'evidence', 'docs/requirements']:
@@ -67,6 +67,12 @@ def check(root=ROOT, hardware=False):
     if digest != source['sha256']:
         raise ValueError('Supplied specification was modified')
     integration = read_json(root / 'config/integration.json')
+    lock = read_json(root / 'config/freedog_sdk.lock.json')
+    if (integration['freedog_sdk_url'] != lock['repository']
+            or integration['freedog_sdk_commit'] != lock['commit']):
+        raise ValueError('FreeDog configuration does not match the reviewed SDK lock')
+    if not re.fullmatch(r'[0-9a-f]{40}', lock['commit']):
+        raise ValueError('SDK lock must contain a complete source commit')
     pending = [k for k, v in integration.items() if v == 'UNSET' or v is False]
     if integration['ros_distro'] != 'humble' or integration['camera_opencv_version'] != '4.1.1':
         raise ValueError('Organizer ROS / vendor OpenCV versions changed without review')

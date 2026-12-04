@@ -5,7 +5,7 @@ command -v colcon
 # Python bindings must match the source-built ROS installation.
 case "${1:?Set head or camera}" in
   head)
-    python3 -c 'import dataclasses, rclpy'
+    python3 -c 'import dataclasses, rclpy, robot_interface; from ucl.go1 import Go1Client'
     colcon build --merge-install --cmake-args -DCMAKE_BUILD_TYPE=Release
     ;;
   camera)

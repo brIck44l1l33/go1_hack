@@ -17,3 +17,10 @@
 - Сохраняй entrypoint базы для HOST_UID/HOST_GID и source ROS из install/setup.bash.
 - NTP настраивается на хостах; не запускай chronyd и коррекцию часов в контейнерах.
 - Не коммить учётные данные из документов и не угадывай left/right по .14/.15.
+
+- Текущий SDK — Urika000/free-dog-unitree-safety, полный SHA в config/freedog_sdk.lock.json.
+  Low-level команды только через Go1Client.send_safe с исходным local monotonic command_at.
+- Native PositionLimit/PowerProtect не заменяют collision.check_path. Для активного
+  адаптера настоящий checker обязателен; заглушка always-True не допускается.
+- Проверяй Python/native/rclpy ABI. Head installer использует CPython 3.10/source build;
+  Jammy wheel не подставляется в Bionic автоматически. Camera image не изменять ради SDK.

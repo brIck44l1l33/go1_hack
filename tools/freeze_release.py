@@ -17,6 +17,9 @@ def validate_inputs(inputs):
     for key in ['freedog_sdk_commit', 'camera_sdk_commit']:
         if not re.fullmatch(r'[0-9a-f]{40}', str(inputs.get(key, ''))):
             raise ValueError(key + ' must be a full Git commit')
+    lock = read_json(ROOT / 'config/freedog_sdk.lock.json')
+    if inputs['freedog_sdk_commit'] != lock['commit']:
+        raise ValueError('Release FreeDog commit differs from the SDK lock')
     if inputs.get('gait_kind') not in ('rl', 'classical'):
         raise ValueError('Set gait_kind to rl or classical')
     if inputs['gait_kind'] == 'rl' and not re.fullmatch(

@@ -8,3 +8,7 @@ source "$ROS_SETUP_FILE"
 if [[ -f /opt/cyclonedds_ws/install/setup.bash ]]; then
     source /opt/cyclonedds_ws/install/setup.bash
 fi
+# Head image: expose only SDK runtime files, not its temporary build-tool venv.
+if [[ -d /opt/go1-sdk/python ]]; then
+    export PYTHONPATH="/opt/go1-sdk/python${PYTHONPATH:+:$PYTHONPATH}"
+fi

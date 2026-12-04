@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/Urika000/free-dog-unitree-safety",
+  "commit": "b91bb9d87c0e7d1e00c0c14c43b301fe324ca619",
+  "package": "free-dog-unitree-safety",
+  "source_package_version": "0.1.0b2",
+  "native_unitree_repository": "https://github.com/unitreerobotics/unitree_legged_sdk",
+  "native_unitree_commit": "4539a6c10dfbc9781cea6fcb7d51bc6ddc6f71e1",
+  "python_build_version": "3.10",
+  "install_mode": "source-with-native-binding",
+  "build_packages": {
+    "setuptools": "75.8.2",
+    "wheel": "0.45.1",
+    "packaging": "24.2",
+    "pybind11": "2.13.6"
+  },
+  "runtime_dependencies": {
+    "crcmod": "1.7"
+  },
+  "note": "README advertises beta.3, but pyproject at this exact commit is 0.1.0b2. Pin by source commit. Published cp310 wheels are not assumed compatible with Bionic."
+}

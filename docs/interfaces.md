@@ -69,3 +69,17 @@ Camera producer реализуется на C++ с UnitreeCameraSDK и OpenCV 4.
 Источник времени — capture timestamp, приведённый к синхронизированным часам хоста.
 Chrony работает на всех хостах; адрес/проверки — `docs/network_and_time.md`.
 Нельзя заменять capture stamp временем получения кадра на голове без явной оценки задержки.
+
+
+## Граница актуального FreeDog
+
+Low-level: `JointCommand` → явный mapping в `JointTargets` FR/FL/RR/RL hip/thigh/calf →
+`LowLevelSession.send_targets(command_at=...)` → `Go1Client.send_safe()`.
+Kp/Kd передаются SDK с правильным регистром; native Unitree Safety и подключённый
+collision.check_path выполняются перед обычной активной отправкой. Геометрия checker
+не реализована; отсутствие checker запрещает активную сессию.
+
+Header.stamp не является SDK command_at: перед вызовом переводится проверенный
+возраст команды в локальный monotonic domain с учётом очереди и inference. Пакеты
+SDK получаются только при свежей LowState с новым tick. Публикация Twist 50 Гц сама
+по себе не задаёт частоту protected low-level control. Stock high-level путь отдельный.

@@ -24,3 +24,13 @@ Rolling не используется как подразумеваемый targ
 наличие обязательной защиты в предоставляемом на площадке SDK.
 - https://raw.githubusercontent.com/cyberbanana777/unitree-go1-hackathon-images/main/extra-humble-jetson-camera/docker-compose.yml
 - https://raw.githubusercontent.com/cyberbanana777/unitree-go1-hackathon-images/main/extra-humble-jetson-camera/ros2_custom_config_setup/setup.sh
+
+
+Актуальная замена FreeDog (04.12.2026), просмотрен commit `b91bb9d87c0e7d1e00c0c14c43b301fe324ca619`:
+- https://github.com/Urika000/free-dog-unitree-safety/blob/b91bb9d87c0e7d1e00c0c14c43b301fe324ca619/ucl/go1.py
+- https://github.com/Urika000/free-dog-unitree-safety/blob/b91bb9d87c0e7d1e00c0c14c43b301fe324ca619/ucl/unitree_safety.py
+- https://github.com/Urika000/free-dog-unitree-safety/blob/b91bb9d87c0e7d1e00c0c14c43b301fe324ca619/pyproject.toml
+- https://github.com/Urika000/free-dog-unitree-safety/blob/b91bb9d87c0e7d1e00c0c14c43b301fe324ca619/docs/native-wheels-ru.md
+
+Предыдущее замечание о неподтверждённой защите по README старого fork больше не
+относится к актуальной зависимости. Ограничения нового API/геометрии/ABI отражены в freedog_sdk.md.

@@ -1,0 +1,14 @@
+{
+  "local_host": "UNSET",
+  "local_port": 8090,
+  "low_peer_host": "192.168.123.10",
+  "low_peer_port": 8007,
+  "high_peer_host": "192.168.123.161",
+  "high_peer_port": 8082,
+  "state_timeout_s": 0.02,
+  "command_timeout_s": 0.05,
+  "power_factor": 9,
+  "enable_motion": false,
+  "collision_checker": "UNSET",
+  "note": "Endpoints and starting timeout values come from the pinned SDK example, not robot acceptance. local_host is the real host address. Collision geometry/clock mapping/watchdog remain application responsibilities."
+}

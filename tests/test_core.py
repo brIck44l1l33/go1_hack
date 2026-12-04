@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from go1_control.gate import CommandGate, Velocity
 from go1_perception.accumulator import MarkerAccumulator
 from go1_mission.goal_latch import GoalLatch, State
-from common import require_domain, validate_attempt, is_digest
+from common import require_domain, validate_attempt, is_digest, read_json
 from check_repo import check
 from record_attempt import command, preflight_topics, required_topics
 from freeze_release import validate_inputs
@@ -149,9 +149,11 @@ class RepositoryTests(unittest.TestCase):
             validate_inputs({'head_image': 'registry/head:latest'})
         valid = dict(gait_kind='rl', head_image='registry/head@sha256:' + 'a'*64,
                      camera_image='registry/camera@sha256:' + 'b'*64,
-                     freedog_sdk_commit='c'*40, camera_sdk_commit='d'*40,
+                     freedog_sdk_commit=read_json(ROOT / 'config/freedog_sdk.lock.json')['commit'], camera_sdk_commit='d'*40,
                      policy_sha256='e'*64, map_revision='map-1', calibration_revision='cal-1')
         validate_inputs(valid)
+        with self.assertRaises(ValueError):
+            validate_inputs({**valid, 'freedog_sdk_commit': 'c' * 40})
 
 if __name__ == '__main__':
     unittest.main()

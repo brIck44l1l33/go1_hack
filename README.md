@@ -6,9 +6,10 @@
 [новая документация организаторов](docs/organizer/README.md).
 
 **Стадия: архитектура и начальный каркас.** Это не готовое решение для движения
-физического робота. Адаптеры FreeDog SDK, камер, RL, одометрия, детектор ArUco,
+физического робота. Полный ROS-драйвер FreeDog, драйвер камер, RL, одометрия, детектор ArUco,
 Nav2 и исполнитель миссии ещё требуют реализации и испытаний.
-Работают программный шлюз скоростей, накопитель ID и инструменты подготовки записи.
+Работают программный шлюз скоростей, накопитель ID, low-level адаптер актуального
+SDK и инструменты подготовки записи. Это ещё не аппаратная приёмка.
 Запуски с оборудованием намеренно завершаются ошибкой до подключения SDK.
 
 ## Схема контейнеров
@@ -128,6 +129,7 @@ ros2 run go1_perception marker_collector --ros-args   -p attempt_id:=practice-01
 - [Сборка, три Jetson и внешний ПК](docs/runbook.md).
 - [Попытка, bag, RViz и сдача](docs/acceptance.md).
 - [Сеть, адреса плат и NTP на хостах](docs/network_and_time.md).
+- [Актуальный FreeDog: API, native binding и совместимость Jetson](docs/freedog_sdk.md).
 - [Подтверждённые и ещё неизвестные параметры](config/integration.json), [сетевая конфигурация](config/network.json).
 - [Индекс документации организаторов](docs/organizer/README.md).
 
@@ -152,8 +154,18 @@ Nextcloud — `cloud.lab.home.arpa`, NTP — `ntp.lab.home.arpa` (`192.168.88.50
 язык аппаратных узлов — C++, FreeDog Python допустим. Для RL рекомендован GPU,
 но ONNX/TensorRT/CUDA backend выбирается после проверки реального JetPack и модели.
 
-Ссылки на SDK теперь известны, но commits, защитные функции FreeDog, адрес головы,
-соответствие `.14`/`.15` камерам, словарь ArUco и калибровки ещё не подтверждены.
+Актуальный FreeDog — [Urika000/free-dog-unitree-safety](https://github.com/Urika000/free-dog-unitree-safety),
+закреплён commit `b91bb9d87c0e7d1e00c0c14c43b301fe324ca619`. Low-level команды проходят `send_safe()` с
+PositionLimit/PowerProtect и подключаемым collision checker. Активный адаптер требует
+реальный checker; его геометрия и аппаратная проверка ещё не готовы.
+
+**Новый SDK требует Python 3.10+ и native robot_interface.** Head Dockerfile собирает
+его из исходников и требует CPython 3.10 с совпадающим rclpy ABI. Совместимость с
+выбранной Jetson/Bionic базой ещё не подтверждена: при несовпадении Python build
+остановится, пока не подготовлена совместимая база. Готовые Jammy wheel автоматически
+не устанавливаются. Camera image сохраняет SDK/OpenCV 4.1.1.
+
+Адрес головы, соответствие `.14`/`.15` камерам, словарь ArUco и калибровки ещё не подтверждены.
 Версии образов фиксируются по digest. CI на amd64/Humble проверяет каркас;
 он не подтверждает ABI камер и совместимость с Jetson/L4T.
 
@@ -168,6 +180,8 @@ cd go1-team-work
 git remote remove origin
 git remote add origin <URL_РЕПОЗИТОРИЯ_КОМАНДЫ>
 git push -u origin main
+# Если bundle открыт на рабочей ветке, отправить её отдельно и создать PR в main:
+git push -u origin HEAD
 ```
 
 Публикация контейнеров и выдача доступа организаторам выполняются командой перед сдачей.

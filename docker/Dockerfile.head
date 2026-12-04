@@ -5,10 +5,20 @@ ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash
 ENV ROS_DISTRO=${ROS_DISTRO} ROS_SETUP_FILE=${ROS_SETUP_FILE}
 SHELL ["/bin/bash", "-c"]
 USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential libboost-dev libmsgpack-dev \
+    && rm -rf /var/lib/apt/lists/*
+# Cache the pinned SDK separately from application code. The base MUST provide
+# CPython 3.10 + matching rclpy, compiler, headers and venv support.
+COPY config/freedog_sdk.lock.json /opt/go1/freedog_sdk.lock.json
+COPY docker/source_ros.sh docker/install_freedog_sdk.py /opt/go1/
+RUN source /opt/go1/source_ros.sh \
+    && python3 /opt/go1/install_freedog_sdk.py \
+       --lock /opt/go1/freedog_sdk.lock.json --prefix /opt/go1-sdk
 WORKDIR /opt/go1_ws
 COPY src/ src/
 COPY config/ config/
-COPY docker/source_ros.sh docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
+COPY docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
 RUN bash /opt/go1/build_workspace.sh head
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh /opt/go1/overlay_entrypoint.sh

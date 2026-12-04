@@ -75,3 +75,14 @@ GPU рекомендован для RL-инференса, но backend выби
 Compose включает NVIDIA runtime. Обучение и анализ остаются на внешнем ПК.
 Часы синхронизируются Chrony на хостах; DDS и SDK используют проверенные маршруты,
 не восстановленные по отсутствующему сетевому рисунку. См. network_and_time.md.
+
+## Актуальный low-level SDK
+
+Закреплён Urika000/free-dog-unitree-safety; low-level адаптер использует
+`Go1Client.send_safe()` и не имеет raw UDP fallback. Native PositionLimit/PowerProtect
+дополняются обязательным для проекта collision.check_path. Геометрия checker, ROS
+scheduler и stop остаются отдельными задачами. LowLevelSession пассивен по умолчанию.
+
+SDK Python >=3.10/native binding требует отдельной проверки базового head image:
+источник Humble и rclpy должны соответствовать CPython 3.10 для текущего installer.
+Подмена GPU/L4T-базы не производится автоматически. См. `docs/freedog_sdk.md`.

@@ -1,7 +1,7 @@
 {
   "head_image": "UNSET",
   "camera_image": "UNSET",
-  "freedog_sdk_commit": "UNSET",
+  "freedog_sdk_commit": "b91bb9d87c0e7d1e00c0c14c43b301fe324ca619",
   "camera_sdk_commit": "UNSET",
   "policy_sha256": "UNSET",
   "map_revision": "UNSET",

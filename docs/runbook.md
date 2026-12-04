@@ -64,10 +64,19 @@ Camera build собирает только `go1_cameras`, без head-пакет
 Новые Python executables должны использовать Python, с которым собран rclpy в базе;
 скрипты tools запускаются на рабочем ПК. SDK/runtime не обновлять вслепую через pip.
 
-Dockerfile пока не устанавливает FreeDog: ссылка известна, а требуемый safety commit
-нет. Получить/подтвердить версию с обязательной защитой из ТЗ, затем закрепить её в
-сборке. Фактический commit SDK камеры извлечь из `/opt/UnitreecameraSDK` в скачанной базе.
-Пути проверены по исходникам баз, но сами Registry-образы здесь не скачивались.
+Head Dockerfile устанавливает актуальный FreeDog fork из `config/freedog_sdk.lock.json`
+через `docker/install_freedog_sdk.py` и собирает native robot_interface из pinned
+официального SDK. Исходники и native binding кешируются отдельно от приложения.
+
+**До этой сборки база должна предоставлять CPython 3.10 и совместимый rclpy.**
+Стандартная Jetson edition Bionic не считается автоматически подходящей: installer
+прерывается при неверном Python/ABI. Подготовить совместимую производную базу при
+необходимости; не заменять её generic Jammy и не ставить Jammy-wheel наугад.
+Метод сборки, API и геометрический collision hook — [freedog_sdk.md](freedog_sdk.md).
+Проверка offline импорта не равна аппаратной проверке на Nano.
+
+Фактический commit SDK камеры извлечь из `/opt/UnitreecameraSDK` в скачанной базе.
+Пути проверены по исходникам баз, но Registry-образы здесь не скачивались.
 
 ## Три Jetson
 
