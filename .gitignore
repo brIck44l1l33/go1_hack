@@ -1,0 +1,62 @@
+# Python bytecode and caches at any directory depth.
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+
+# Local Python environments and packaging output.
+.venv/
+.venv-*/
+venv/
+.eggs/
+*.egg-info/
+dist/
+
+# ROS 2 / colcon build and runtime output.
+build/
+install/
+log/
+
+# Test coverage output.
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local credentials/configuration. Keep shareable environment templates.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Recorded data, exported models and experiment artifacts.
+*.db3
+*.db3-journal
+*.db3-wal
+*.db3-shm
+*.mcap
+*.bag
+*.pt
+*.pth
+*.onnx
+*.engine
+*.npy
+*.npz
+*.mp4
+/data/
+/attempts/
+/artifacts/
+
+# Local IDE/OS/editor files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Documentation, launch files, source code and config examples remain tracked.
+# In particular, keep docs/local_container_test.md in the repository.
