@@ -6,12 +6,13 @@
 
 | Модуль | База | ОС внутри контейнера | Архитектура |
 | --- | --- | --- | --- |
-| Голова | `registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1` | Ubuntu 18.04, Humble из исходников | arm64 |
-| Левая и правая камеры | `registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` | Jetson edition + OpenCV 4.1.1 + SDK | arm64 |
-| ПК, при контейнерной разработке | `registry.lab.home.arpa/base_images/ros2-base-humble-amd64:v1.0.1` | Ubuntu 22.04 + Humble | amd64 |
+| Голова | `registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1` | Ubuntu 18.04, Humble из исходников | arm64 |
+| Левая и правая камеры | `registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` | Jetson edition + OpenCV 4.1.1 + SDK | arm64 |
+| ПК, при контейнерной разработке | `registry.cookcloud.ru/base_images/ros2-base-humble-amd64:v1.0.1` | Ubuntu 22.04 + Humble | amd64 |
 
-Зеркало вне локальной сети: заменить hostname на `registry.cookcloud.ru`, сохранив
-путь и тег. Generic arm64 Ubuntu 22.04 не подставлять вместо Jetson edition.
+Основной Registry команды для pull/push — **`registry.cookcloud.ru`**.
+Адреса баз в таблице, Dockerfile и `.env.example` уже используют этот hostname.
+Generic arm64 Ubuntu 22.04 не подставлять вместо Jetson edition.
 Исходник Jetson Dockerfile основан на L4T r32.7.1 / JetPack 4.6.x; фактический
 JetPack на платах и digest скачанных образов всё равно нужно проверить.
 
@@ -44,9 +45,17 @@ set -a
 source deploy/.env
 set +a
 
+docker login "$REGISTRY"
 docker pull "$HEAD_BASE_IMAGE"
 docker pull "$CAMERA_BASE_IMAGE"
 ```
+
+`docker login` выполняется с выданной учётной записью, если Registry требует
+авторизацию. Для чтения публичных баз она может не требоваться; push своих образов
+требует прав на namespace команды. Пароли и токены не записывать в `.env` или Git.
+Если `.env` уже создан, обновить в нём `REGISTRY`, `HEAD_BASE_IMAGE`, `CAMERA_BASE_IMAGE`
+и registry-префикс собственных образов. DOMAIN_ID, UID/GID и другие параметры хоста сохранить.
+В `.env.example` имена своих образов оставлены UNSET: namespace и тег выбираются командой.
 
 Сборку выполнять на целевом Jetson / совместимом ARM64 builder:
 
@@ -58,6 +67,20 @@ docker build -f docker/Dockerfile.camera --build-arg BASE_IMAGE="$CAMERA_BASE_IM
   --build-arg ROS_DISTRO="$ROS_DISTRO" --build-arg ROS_SETUP_FILE="$CAMERA_ROS_SETUP_FILE" \
   -t "$CAMERA_IMAGE" .
 ```
+
+После успешной проверки сборок публиковать свои образы (это команды инструкции,
+публикация из этого workspace не выполнялась):
+
+```bash
+docker push "$HEAD_IMAGE"
+docker push "$CAMERA_IMAGE"
+```
+
+`HEAD_IMAGE` и `CAMERA_IMAGE` должны начинаться с `registry.cookcloud.ru/` и содержать
+разрешённый namespace команды. Встроенный namespace `base_images` и namespace
+организаторских camera-баз не использовать для публикации своего решения.
+Для релиза записать фактические digests из Registry и проверять pull по полному имени
+`registry.cookcloud.ru/<TEAM_NAMESPACE>/<IMAGE>@sha256:<DIGEST>`.
 
 Camera build собирает только `go1_cameras`, без head-пакетов и генерации custom msg.
 В head собирается весь каркас, но vendor-camera OpenCV проверяется только в camera image.

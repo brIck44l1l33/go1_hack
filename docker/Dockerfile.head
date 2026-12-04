@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1
+ARG BASE_IMAGE=registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1
 FROM ${BASE_IMAGE}
 ARG ROS_DISTRO=humble
 ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash

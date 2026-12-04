@@ -24,7 +24,7 @@
 | 4.3 | Nav2, без столкновений, физическая остановка у цели | navigation, acceptance | Проверять реальное положение, не только action SUCCEEDED |
 | 4.3 | +5 за свою походку, прошедшую №1 и применённую в №2 | control, evidence | Зафиксировать gait_id и успешный протокол №1 |
 | 6 | GitHub, код, конфиги, Docker и запуск всех компонентов | repository | Git и CI инициализированы; remote/доступ ещё не назначены |
-| 6 | Образы трёх модулей в локальном Registry, версия до зачёта | docker, release tool | Шаблоны; нужны сборка ARM, публикация и digests |
+| 6 | Образы трёх модулей в локальном Registry, версия до зачёта | docker, release tool | Рабочий Registry команды: registry.cookcloud.ru; нужны сборка ARM, публикация и digests |
 | 6 | Полный bag зачётного заезда в Nextcloud | topics registry, recorder | Команда записи готова; ROS/диск/сеть ещё не испытаны |
 
 Не перенесены требования заочного этапа про автоматический Judge, ping startup,

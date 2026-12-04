@@ -1,12 +1,13 @@
 # Сеть, адреса и время
 
 Источник параметров — [документация организаторов](organizer/README.md),
-машиночитаемые значения — `config/network.json`.
+машиночитаемые значения — `config/network.json`. По решению команды от 05.12.2026
+для Docker Registry используется `registry.cookcloud.ru`. NTP и Nextcloud остаются
+отдельными сервисами со своими адресами.
 
 | Сервис/плата | Адрес | Что известно |
 | --- | --- | --- |
-| Registry, локально | `registry.lab.home.arpa` | Базовые и командные образы |
-| Registry, интернет | `registry.cookcloud.ru` | Удалённое зеркало баз |
+| Registry команды | `registry.cookcloud.ru` | Pull баз и pull/push своих образов в выданном namespace |
 | Nextcloud | `cloud.lab.home.arpa` | Полный bag зачтённой попытки |
 | NTP | `ntp.lab.home.arpa`, `192.168.88.50`, UDP 123 | Документирована разрешённая подсеть `192.168.88.0/24` |
 | Raspberry Pi, спина | `192.168.123.161` | Служебная плата, не четвёртый контейнер решения |

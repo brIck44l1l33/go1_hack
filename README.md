@@ -16,7 +16,7 @@ SDK и инструменты подготовки записи. Это ещё �
 
 Целевая схема развёртывания: **два образа, три контейнера на трёх Jetson**.
 Голова наследует `ros2-base-humble-jetson:v1.0.1`, камеры —
-`extra-humble-jetson-camera:v1.0.0` из `registry.lab.home.arpa`.
+`extra-humble-jetson-camera:v1.0.0` из `registry.cookcloud.ru`.
 Обе базы относятся к Jetson edition: **Ubuntu 18.04 + ROS 2 Humble**, ARM64.
 Обычный `ros2-base-humble-arm64` использует Ubuntu 22.04 и является другой базой.
 Состав головного контейнера показан для полной интеграции; сейчас его профиль
@@ -135,18 +135,21 @@ ros2 run go1_perception marker_collector --ros-args   -p attempt_id:=practice-01
 
 ## Образы и запуск
 
-| Назначение | Базовый образ в локальном Registry |
+| Назначение | Базовый образ в registry.cookcloud.ru |
 | --- | --- |
-| Головной Jetson | `registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1` |
-| Обе боковые камеры | `registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` |
-| Рабочий ПК amd64, если нужен контейнер | `registry.lab.home.arpa/base_images/ros2-base-humble-amd64:v1.0.1` |
+| Головной Jetson | `registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1` |
+| Обе боковые камеры | `registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` |
+| Рабочий ПК amd64, если нужен контейнер | `registry.cookcloud.ru/base_images/ros2-base-humble-amd64:v1.0.1` |
 
-Удалённое зеркало — `registry.cookcloud.ru` с теми же путями образов. Сервисы:
+Для pull/push образов команда использует **`registry.cookcloud.ru`**.
+Свои образы публикуются в namespace команды с выданными правами; пример имён —
+в `deploy/.env.example`. Отдельные сервисы:
 Nextcloud — `cloud.lab.home.arpa`, NTP — `ntp.lab.home.arpa` (`192.168.88.50`).
 
 Скопируйте `deploy/.env.example` в `deploy/.env`: базы и Humble уже заполнены,
 нужно назначить командные `HEAD_IMAGE`/`CAMERA_IMAGE`, выданный DOMAIN_ID и UID/GID.
-Сборка и отдельный запуск каждой платы описаны в [runbook](docs/runbook.md).
+Для уже созданного `.env` обновите `REGISTRY`, адреса баз и своих образов, сохранив
+назначенные DOMAIN_ID и UID/GID. Сборка, pull/push и запуск каждой платы — в [runbook](docs/runbook.md).
 Для двух камер используется один образ с `CAMERA_SIDE=left/right`.
 
 Штатные камеры требуют UnitreeCameraSDK и OpenCV **4.1.1** в отдельном процессе

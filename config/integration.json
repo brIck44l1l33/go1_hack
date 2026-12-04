@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "head_base_image": "registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1",
-  "camera_base_image": "registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0",
+  "head_base_image": "registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1",
+  "camera_base_image": "registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0",
   "ros_distro": "humble",
   "jetpack_version": "UNSET",
   "freedog_sdk_url": "https://github.com/Urika000/free-dog-unitree-safety",

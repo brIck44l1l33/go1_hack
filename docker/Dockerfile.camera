@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0
+ARG BASE_IMAGE=registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0
 FROM ${BASE_IMAGE}
 ARG ROS_DISTRO=humble
 ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash

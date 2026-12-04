@@ -15,3 +15,9 @@
 Она заменяет ссылку в историческом repositories.md; см. [обновление](freedog-update.md).
 PositionLimit/PowerProtect и send_safe найдены в коде; реальный collision checker и
 аппаратная интеграция остаются отдельными задачами. Подробнее — [SDK guide](../freedog_sdk.md).
+
+
+Решение команды от 05.12.2026: Docker-образы получать и публиковать через
+`registry.cookcloud.ru`; активные инструкции/конфиги обновлены. Локальный Registry
+в images.md/services.md остаётся частью исходных снимков, а не текущим адресом команды.
+NTP `ntp.lab.home.arpa` не заменяется адресом Registry.

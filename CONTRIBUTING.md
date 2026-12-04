@@ -270,10 +270,10 @@ source install/setup.bash
 
 | Назначение | База |
 | --- | --- |
-| Голова | `registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1` |
-| Две боковые камеры | `registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` |
+| Голова | `registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1` |
+| Две боковые камеры | `registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` |
 
-Зеркало — `registry.cookcloud.ru`. Один camera image запускается с `CAMERA_SIDE=left` и `right` на соответствующих платах.
+Все pull/push выполняются через `registry.cookcloud.ru`; свои образы — в namespace команды с выданными правами. Один camera image запускается с `CAMERA_SIDE=left` и `right` на соответствующих платах.
 Обе базы — Jetson edition/ARM64 с Ubuntu 18.04 и Humble из исходников. Generic arm64 Ubuntu 22.04 не является эквивалентной заменой.
 На Jetson ROS подключается из `/opt/ros/humble/install/setup.bash`; обычная пакетная установка на ПК использует `/opt/ros/humble/setup.bash`.
 
@@ -372,7 +372,7 @@ git merge --abort
 Всё, что входит в сдаваемый исходный код, сначала проходит PR в `main`. Выпуск релиза тоже не является исключением для прямого push в `main`.
 
 1. Получить актуальную `main`, выполнить проверки, записать source commit.
-2. Из этого чистого commit собрать и испытать head/camera images на целевой платформе. Загрузить их в локальный Registry и проверить получение по digest.
+2. Из этого чистого commit собрать и испытать head/camera images на целевой платформе. Загрузить их в `registry.cookcloud.ru` в namespace команды и проверить получение по digest.
 3. Подготовить входы для манифеста: digests двух образов, commits SDK, SHA256 политики для RL, версии карты/калибровок. Использовать шаблон `deploy/release_inputs.json`; заполненную временную копию держать **вне репозитория**, чтобы не менять source commit.
 4. Создать рабочую ветку релиза от этого commit и сгенерировать манифест:
 
