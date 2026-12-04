@@ -1,91 +1,145 @@
 # Сборка и запуск
 
-## Неизвестные зависимости
+## Подтверждённые базы и ограничения
 
-`config/integration.json` содержит только подтверждённое и поля UNSET. Нужны:
-базовые head/camera образы, ROS_DISTRO, ссылки и commit FreeDog/camera SDK,
-их способы установки, SDK API, параметры сети/оборудования, словарь ArUco и калибровки.
-В ТЗ не указаны доступность Python bindings и lidar model. При C++ SDK без bindings
-реализовать backend в C++ в соответствующем пакете; ROS-контракты сохраняются.
-Не использовать V4L2 вместо официального SDK штатных камер без подтверждения API.
+Использовать [таблицу организаторов](organizer/images.md):
 
-Dockerfile требует подготовленного базового образа с ROS 2, Python, colcon и
-зависимостями package.xml. Он не предполагает, что образ организаторов уже имеет
-эти инструменты: preflight сборки выдаёт ошибку, при необходимости расширить базу.
-SDK пока не устанавливаются: после получения добавить закреплённый commit и проверку
-в Dockerfile. Папка `third_party/` содержит правила, но не случайные копии чужого кода.
+| Модуль | База | ОС внутри контейнера | Архитектура |
+| --- | --- | --- | --- |
+| Голова | `registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1` | Ubuntu 18.04, Humble из исходников | arm64 |
+| Левая и правая камеры | `registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` | Jetson edition + OpenCV 4.1.1 + SDK | arm64 |
+| ПК, при контейнерной разработке | `registry.lab.home.arpa/base_images/ros2-base-humble-amd64:v1.0.1` | Ubuntu 22.04 + Humble | amd64 |
+
+Зеркало вне локальной сети: заменить hostname на `registry.cookcloud.ru`, сохранив
+путь и тег. Generic arm64 Ubuntu 22.04 не подставлять вместо Jetson edition.
+Исходник Jetson Dockerfile основан на L4T r32.7.1 / JetPack 4.6.x; фактический
+JetPack на платах и digest скачанных образов всё равно нужно проверить.
+
+В исходниках баз ROS setup находится в `/opt/ros/humble/install/setup.bash`.
+Наши Dockerfile параметризуют путь через `ROS_SETUP_FILE` и подключают
+`/opt/cyclonedds_ws/install/setup.bash`, если база использует отдельный DDS overlay.
+Entrypoint организаторов `/ros2_custom_entrypoint.sh` сохранён: сначала его UID/GID,
+затем ROS и overlay решения. Это важно для доступа пользователя к устройствам и данным.
+`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` выбран для согласованного DDS окружения.
+
+В camera image OpenCV/CMake фиксируются по `/opt/opencv-4.1.1/lib/cmake/opencv4`.
+Сборка требует ровно 4.1.1, не полагается на системный pkg-config и не ставит cv_bridge.
+Не выполнять глобальное обновление OpenCV/ROS через apt или pip в camera image.
+Для source-built Humble дополнительные ROS-пакеты собирать в совместимом overlay;
+Jammy deb-пакеты не смешивать с Bionic/Jetson базой.
+
+## Подготовка на каждом Jetson
+
+Согласовать окно испытаний с другой командой. Использовать выданную пользовательскую
+учётную запись; пароли в Git и Dockerfile не добавлять. Реальные адреса и роли плат —
+[сеть и время](network_and_time.md). На каждом хосте до ROS настроить Chrony.
+Проверить установленный NVIDIA container runtime через `docker info`.
 
 ```bash
 cp deploy/.env.example deploy/.env
-# Заполнить локальный .env реальными значениями, не коммитить.
+# Заполнить DOMAIN_ID и командные имена образов; HOST_UID/HOST_GID взять из id.
+id -u
+id -g
 set -a
 source deploy/.env
 set +a
-# На целевом ARM64 / совместимом builder:
-docker build -f docker/Dockerfile.head --build-arg BASE_IMAGE="$HEAD_BASE_IMAGE"   --build-arg ROS_DISTRO="$ROS_DISTRO" -t "$HEAD_IMAGE" .
-docker build -f docker/Dockerfile.camera --build-arg BASE_IMAGE="$CAMERA_BASE_IMAGE"   --build-arg ROS_DISTRO="$ROS_DISTRO" -t "$CAMERA_IMAGE" .
+
+docker pull "$HEAD_BASE_IMAGE"
+docker pull "$CAMERA_BASE_IMAGE"
 ```
 
-Не считать x86 CI подтверждением работы на Nano. Нативные зависимости ONNX, TensorRT,
-CUDA и SDK проверять именно в базах организаторов. Крупные модели скачивать по
-проверяемому SHA256 из паспорта; имя файла не подтверждает совместимость.
+Сборку выполнять на целевом Jetson / совместимом ARM64 builder:
+
+```bash
+docker build -f docker/Dockerfile.head --build-arg BASE_IMAGE="$HEAD_BASE_IMAGE" \
+  --build-arg ROS_DISTRO="$ROS_DISTRO" --build-arg ROS_SETUP_FILE="$HEAD_ROS_SETUP_FILE" \
+  -t "$HEAD_IMAGE" .
+docker build -f docker/Dockerfile.camera --build-arg BASE_IMAGE="$CAMERA_BASE_IMAGE" \
+  --build-arg ROS_DISTRO="$ROS_DISTRO" --build-arg ROS_SETUP_FILE="$CAMERA_ROS_SETUP_FILE" \
+  -t "$CAMERA_IMAGE" .
+```
+
+Camera build собирает только `go1_cameras`, без head-пакетов и генерации custom msg.
+В head собирается весь каркас, но vendor-camera OpenCV проверяется только в camera image.
+Новые Python executables должны использовать Python, с которым собран rclpy в базе;
+скрипты tools запускаются на рабочем ПК. SDK/runtime не обновлять вслепую через pip.
+
+Dockerfile пока не устанавливает FreeDog: ссылка известна, а требуемый safety commit
+нет. Получить/подтвердить версию с обязательной защитой из ТЗ, затем закрепить её в
+сборке. Фактический commit SDK камеры извлечь из `/opt/UnitreecameraSDK` в скачанной базе.
+Пути проверены по исходникам баз, но сами Registry-образы здесь не скачивались.
 
 ## Три Jetson
 
-Скопировать заполненный `.env` на каждый хост; для камер менять только CAMERA_SIDE.
-Конфигурация Compose использует host network и один назначенный DOMAIN_ID.
-Доступ к устройствам намеренно не задан как privileged: добавить конкретные устройства,
-сокеты и разрешения после проверки SDK. Host network не предоставляет доступ к USB.
+Файл `.env` на всех хостах имеет один назначенный DOMAIN_ID, но HOST_UID/HOST_GID
+соответствуют локальному выделенному пользователю. Compose использует `network_mode:
+host` и `runtime: nvidia`. Устройства SDK/лидара/USB и необходимые группы добавляются
+после проверки на роботе. Host network и NVIDIA runtime сами по себе не открывают
+все нужные device nodes. Для штатных камер нужен SDK, не V4L2 capture.
 
-Голова, программный dev без движения:
+На голове, dev без движения:
 
 ```bash
 docker compose --env-file deploy/.env -f deploy/compose.yaml --profile head up head
 ```
 
-Корпусный Jetson №1, левая камера:
+На плате, подтверждённой как левая камера:
 
 ```bash
-CAMERA_SIDE=left docker compose --env-file deploy/.env -f deploy/compose.yaml   --profile camera up camera
+CAMERA_SIDE=left docker compose --env-file deploy/.env -f deploy/compose.yaml \
+  --profile camera up camera
 ```
 
-Корпусный Jetson №2, правая камера:
+На плате, подтверждённой как правая камера:
 
 ```bash
-CAMERA_SIDE=right docker compose --env-file deploy/.env -f deploy/compose.yaml   --profile camera up camera
+CAMERA_SIDE=right docker compose --env-file deploy/.env -f deploy/compose.yaml \
+  --profile camera up camera
 ```
 
-Camera launch пока выдаёт явную ошибку об отсутствующем backend. Для головы доступны
-точки запуска `gait.launch.py`, `mapping.launch.py`, `navigation.launch.py`; сейчас
-они блокируются до аппаратной интеграции. Не выдавать dev за готовое решение.
+В upstream Compose камеры используются `ipc: host`, `privileged: true` и `/dev:/dev`.
+Этот вариант вынесен в `deploy/compose.camera-hardware.yaml`, отдельно от dev-профиля.
+После реализации adapter и согласования окна оборудования запускать на camera host:
 
-Реализовать head launch после SDK: драйвер + выбранный policy/stock pipeline,
-сенсоры и TF; mapping добавляет SLAM, navigation — AMCL+Nav2+mission+detector.
-Переключать профиль только до попытки и только после безопасной остановки драйвера.
+```bash
+CAMERA_SIDE=left docker compose --env-file deploy/.env -f deploy/compose.yaml \
+  -f deploy/compose.camera-hardware.yaml --profile camera up camera
+```
+
+Профиль предоставляет контейнеру все устройства хоста; узкую конфигурацию devices/groups
+можно выбрать после проверки требований SDK на роботе. Параметр `right` — на второй плате.
+
+Не подставлять .14/.15 в left/right по предположению. Camera launch пока блокируется:
+есть C++-контракт и проверка среды, нет SDK adapter/publisher.
+`gait.launch.py`, `mapping.launch.py`, `navigation.launch.py` также блокированы до
+реализации FreeDog, watchdog и аппаратной интеграции. Конфигурация образа не снимает блокировку.
 
 ## Внешний ПК
 
-Использовать то же ROS 2 окружение и сгенерированный `go1_interfaces` для bag replay:
+Использовать Humble и сгенерированный `go1_interfaces` для bag replay. Отдельный
+контейнер ПК в Compose не добавлен; рекомендованный amd64-образ доступен как среда
+разработки, при его использовании отдельно настроить RViz/доступ к дисплею.
 
 ```bash
-export TEAM_ROS_DOMAIN_ID=<ЗНАЧЕНИЕ_ОРГАНИЗАТОРОВ>
-export ROS_DOMAIN_ID="$TEAM_ROS_DOMAIN_ID"
+# В .env должны быть назначенные значения DOMAIN_ID.
+set -a
+source deploy/.env
+set +a
 export ROS_LOCALHOST_ONLY=0
+source /opt/ros/humble/setup.bash
 source install/setup.bash
+python3 tools/check_time_sync.py
 rviz2
 ```
 
 Для mapping teleop remap: `/cmd_vel` → `/control/manual_cmd_vel`.
 Для navigation RViz Goal Tool Topic: `/mission/final_goal`, Fixed Frame: `map`.
-Инициализацию позы AMCL закончить до движения. Не отправлять RViz goals прямо в Nav2:
-финальная поза должна пройти однократный latch исполнителя миссии.
+Инициализация AMCL — до движения. Не отправлять goals прямо в Nav2: финальная поза
+проходит однократный latch исполнителя миссии.
 
-RViz displays после настройки: Map `/map`, RobotModel/TF, Odometry `/odom`,
-облако частиц `/particle_cloud` (тип/display выбрать по версии AMCL), LaserScan `/scan`,
-глобальная/локальная costmap, Path `/plan`, три изображения compressed через
-image_transport, текст/панель уникальных ID. Файл RViz сохраняется после стендовой настройки;
-каркас не подставляет вымышленные модель и калибровки.
+Displays: `/map`, TF/RobotModel, `/odom`, AMCL particle cloud (тип по версии), `/scan`,
+обе costmap, `/plan`, три compressed-видеопотока и уникальные ID. Сохранить RViz config
+после стендовой настройки; вымышленные модель и калибровки не используются.
 
-Перед физическим запуском: `python3 tools/check_repo.py --hardware`.
-Он проверяет заполненность данных, но **не разрешает движение** и не заменяет стенд.
-Организационные ограничения: согласованное окно робота, один процесс SDK и общий domain.
+Перед аппаратными испытаниями: `python3 tools/check_repo.py --hardware`. Это проверка
+заполненности и заявленных флагов интеграции, не разрешение на движение и не замена стенду.

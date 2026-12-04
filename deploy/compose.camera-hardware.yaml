@@ -1,0 +1,8 @@
+# Hardware access profile from the upstream camera image Compose.
+# Merge only on a camera host after reserving the robot hardware.
+services:
+  camera:
+    ipc: host
+    privileged: true
+    volumes:
+      - /dev:/dev

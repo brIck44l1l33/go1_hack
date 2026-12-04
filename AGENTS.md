@@ -11,3 +11,9 @@
 - Перед изменениями командного тракта проверь timeout, NaN, конфликт источников
   и поведение при потере соединения. Выполни `make check test`.
 - Не добавляй bag, пароли, логи обучения или большие веса в обычный Git.
+
+- Учитывай `docs/organizer/README.md`: Jetson — Bionic/Humble source build,
+  camera SDK — C++/OpenCV 4.1.1 без cv_bridge; generic ARM64 Jammy не эквивалентен.
+- Сохраняй entrypoint базы для HOST_UID/HOST_GID и source ROS из install/setup.bash.
+- NTP настраивается на хостах; не запускай chronyd и коррекцию часов в контейнерах.
+- Не коммить учётные данные из документов и не угадывай left/right по .14/.15.

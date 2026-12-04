@@ -1,0 +1,69 @@
+{
+  "received_date": "2026-12-04",
+  "sources": [
+    {
+      "original_filename": "Описание образов на registry-сервере.md",
+      "original_sha256": "ce758bcf70decd3dfe4a76aa2586da764b34c76f97e9665e5290bdfd96902647",
+      "stored_path": "docs/organizer/images.md",
+      "stored_sha256": "e5d31066066ba993599e3f527365b520a03040bb33436f196ba9fc12845c3542",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Заметка по работе с камерой.md",
+      "original_sha256": "38be8792d7be0ba9dbc39b13a72bb236fbef45ac9739ddbdc59d216224aa7734",
+      "stored_path": "docs/organizer/cameras.md",
+      "stored_sha256": "4e2d7c9b0ec07ca5903968ab86c838f8dfa4c480da9646f56c12c670390998c3",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Интернет-ресурсы.md",
+      "original_sha256": "c2486feecbe6823789e9963a42c54c6fa943800b53840431ade844a21f901631",
+      "stored_path": "docs/organizer/repositories.md",
+      "stored_sha256": "ee4347d3c398b8dced316d741aefa1529d1ca7ad177f28ed202042f8d1acaa50",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Настройка NTP-клиента.md",
+      "original_sha256": "9381f519b64584d761b83acd77fca8e19eecbba7ca0e846e2d6d877b501137cb",
+      "stored_path": "docs/organizer/ntp.md",
+      "stored_sha256": "64febd4028a316d86e0bdb91bb650e0fed735aed40fcca927d8099924f92d1c2",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Ресурсы_достпные_участникам_локально.md",
+      "original_sha256": "4c2a52edf410a7c18e568c767600e923f67410d65b8345e89798a593bd6aa0ba",
+      "stored_path": "docs/organizer/services.md",
+      "stored_sha256": "9439414e8e10205df0d5bb3fd882b53a43cd1e86bce9ddae9216b884d0981942",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Реализация связи на хакатоне.md",
+      "original_sha256": "40516beeee15f79b27d2f51e2a435c2d2492fd1b481bff7274f3bd7ac1ceff2e",
+      "stored_path": "docs/organizer/connectivity.md",
+      "stored_sha256": "40516beeee15f79b27d2f51e2a435c2d2492fd1b481bff7274f3bd7ac1ceff2e",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Рекомендации.md",
+      "original_sha256": "f08e41a533b8aff8caf42ec03a77ca883130bc3d4abeb84777e771570851e58d",
+      "stored_path": "docs/organizer/recommendations.md",
+      "stored_sha256": "f08e41a533b8aff8caf42ec03a77ca883130bc3d4abeb84777e771570851e58d",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Частые вопросы.md",
+      "original_sha256": "7bb77856a133bb5e48b27a7875e92a324492adacd71d8ff6feb7b881f750e81d",
+      "stored_path": "docs/organizer/faq.md",
+      "stored_sha256": "ff012bac32a1cdd1510813a1605b75122d1848a794668913b673d77f0ed90e53",
+      "credentials_removed": false
+    },
+    {
+      "original_filename": "Доступы к платам Go1 Pro.md",
+      "original_sha256": "ecd178293824a08ba0ecb40203b192c9b3d8cb781507bb278c3ddc4c4fe1ce31",
+      "stored_path": "docs/organizer/boards.md",
+      "stored_sha256": "91a1f361efae06d564007f0f41ee7da27b6aeb656fcc23a942be037dfca215b8",
+      "credentials_removed": true
+    }
+  ],
+  "normalization": "Trailing spaces and excess blank lines at EOF removed in stored Markdown copies; original hashes retained."
+}

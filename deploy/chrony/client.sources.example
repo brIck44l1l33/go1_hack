@@ -1,0 +1,3 @@
+# Fragment for the HOST chrony.conf, not a complete replacement config.
+# Disable other active pool/server/peer/include sources as documented first.
+server 192.168.88.50 iburst

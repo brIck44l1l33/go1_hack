@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "registry_local": "registry.lab.home.arpa",
+  "registry_remote": "registry.cookcloud.ru",
+  "nextcloud": "cloud.lab.home.arpa",
+  "ntp": {
+    "host": "ntp.lab.home.arpa",
+    "ip": "192.168.88.50",
+    "port_udp": 123,
+    "documented_allowed_subnet": "192.168.88.0/24",
+    "max_system_correction_s": 0.01
+  },
+  "known_internal_boards": {
+    "raspberry_pi": "192.168.123.161",
+    "body_nano_14": "192.168.123.14",
+    "body_nano_15": "192.168.123.15"
+  },
+  "deployment": {
+    "head_host": "UNSET",
+    "camera_left_host": "UNSET",
+    "camera_right_host": "UNSET"
+  },
+  "note": "Internal board IPs do not define lab routes or left/right camera mapping. Check on the actual robot."
+}

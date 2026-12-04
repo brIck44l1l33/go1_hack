@@ -1,11 +1,13 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>go1_cameras</name><version>0.1.0</version>
-  <description>Go1 onsite team architecture scaffold: go1_cameras</description>
+  <description>C++ Unitree camera SDK adapter scaffold; isolated OpenCV 4.1.1</description>
   <maintainer email="team@example.invalid">Go1 Team (replace contact)</maintainer>
   <license>LicenseRef-Pending-Team-Decision</license>
-  <buildtool_depend>ament_python</buildtool_depend>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <export><build_type>ament_python</build_type></export>
+  <export><build_type>ament_cmake</build_type></export>
 </package>

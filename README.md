@@ -2,7 +2,8 @@
 
 Монорепозиторий команды: исходники ROS 2, контейнеры трёх Jetson Nano,
 запуск на внешнем ПК, проверка интерфейсов и материалы для сдачи.
-Основание — [ТЗ очного этапа](docs/requirements/onsite_spec.docx).
+Основание — [ТЗ очного этапа](docs/requirements/onsite_spec.docx) и
+[новая документация организаторов](docs/organizer/README.md).
 
 **Стадия: архитектура и начальный каркас.** Это не готовое решение для движения
 физического робота. Адаптеры FreeDog SDK, камер, RL, одометрия, детектор ArUco,
@@ -13,26 +14,30 @@ Nav2 и исполнитель миссии ещё требуют реализа
 ## Схема контейнеров
 
 Целевая схема развёртывания: **два образа, три контейнера на трёх Jetson**.
+Голова наследует `ros2-base-humble-jetson:v1.0.1`, камеры —
+`extra-humble-jetson-camera:v1.0.0` из `registry.lab.home.arpa`.
+Обе базы относятся к Jetson edition: **Ubuntu 18.04 + ROS 2 Humble**, ARM64.
+Обычный `ros2-base-humble-arm64` использует Ubuntu 22.04 и является другой базой.
 Состав головного контейнера показан для полной интеграции; сейчас его профиль
 `dev` запускает только шлюз скоростей с отключённым источником команд.
 
 ```mermaid
 flowchart TB
     subgraph PC["Внешний ПК — ROS 2 на хосте"]
-        rviz["RViz2 и teleop"]
+        rviz["RViz2 и teleop — Humble, Ubuntu 22.04"]
         recorder["rosbag2: запись попытки"]
     end
 
     subgraph HEAD_HOST["Головной Jetson Nano"]
-        head["Контейнер head — HEAD_IMAGE"]
+        head["head — Jetson Humble, Python SDK + C++/ROS"]
     end
 
     subgraph LEFT_HOST["Корпусный Jetson Nano №1"]
-        left["Контейнер camera — CAMERA_IMAGE, side=left"]
+        left["camera — C++, SDK + OpenCV 4.1.1, side=left"]
     end
 
     subgraph RIGHT_HOST["Корпусный Jetson Nano №2"]
-        right["Контейнер camera — CAMERA_IMAGE, side=right"]
+        right["camera — C++, SDK + OpenCV 4.1.1, side=right"]
     end
 
     rviz -->|"Цель или teleop по профилю"| head
@@ -57,14 +62,18 @@ flowchart TB
 Стрелки ROS 2 показывают потоки данных между узлами в общей сети робота.
 Оба сервиса используют `network_mode: host`; все контейнеры, RViz2 и recorder
 работают с одним назначенным команде `ROS_DOMAIN_ID`. Доступ к устройствам и SDK
-настраивается отдельно. Соединением управления с Go1 владеет только `go1_driver`
+настраивается отдельно. Образы запускаются с NVIDIA runtime, а entrypoint
+организаторов сохраняет настройку пользователя по `HOST_UID`/`HOST_GID`.
+NTP/Chrony настраивается на хостах трёх Jetson и внешнего ПК до старта ROS 2;
+параметры — в [инструкции сети и времени](docs/network_and_time.md).
+Соединением управления с Go1 владеет только `go1_driver`
 в головном контейнере; боковые контейнеры обслуживают только свои камеры.
 В навигационном зачёте участник задаёт одну конечную цель до движения;
 после старта допускаются наблюдение и аварийная остановка.
 
 ## Быстрый старт без робота
 
-Python 3.10+; для проверок достаточно стандартной библиотеки:
+На рабочем ПК — Python 3.10+; для проверок достаточно стандартной библиотеки:
 
 ```bash
 make check
@@ -76,11 +85,15 @@ python3 tools/record_attempt.py --attempt practice-01
 окружении организаторов:
 
 ```bash
-source /opt/ros/$ROS_DISTRO/setup.bash
+# Рабочий ПК Ubuntu 22.04 с пакетной установкой Humble:
+source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ros2 launch go1_bringup dev.launch.py
 ```
+
+В Jetson edition setup находится в `/opt/ros/humble/install/setup.bash`;
+контейнеры подключают его и DDS overlay автоматически через свои entrypoint.
 
 `dev` запускает шлюз с `source=disabled`: `/cmd_vel` содержит только нули.
 Накопитель меток запускается отдельно для каждой попытки с новым каталогом:
@@ -96,7 +109,7 @@ ros2 run go1_perception marker_collector --ros-args   -p attempt_id:=practice-01
 | `go1_interfaces` | Контракт обнаружений ArUco и команд суставов | Все Jetson и ПК с bag/RViz |
 | `go1_driver` | Единственный владелец SDK, штатный/низкоуровневый режим, защита SDK | Голова |
 | `go1_control` | Выбор источника скорости, watchdog; адаптация собственной походки | Голова |
-| `go1_cameras` | Адаптер официального SDK камер, параметры left/right | Два корпусных Jetson |
+| `go1_cameras` | C++-адаптер SDK, OpenCV 4.1.1 без cv_bridge, параметры left/right | Два корпусных Jetson |
 | `go1_perception` | Детектор ArUco (план), накопитель уникальных ID | Голова |
 | `go1_navigation` | SLAM, локализация, Nav2 и конфигурация полигона | Голова |
 | `go1_mission` | Одна внешняя цель, обследование стен, промежуточные цели | Голова |
@@ -114,20 +127,35 @@ ros2 run go1_perception marker_collector --ros-args   -p attempt_id:=practice-01
 - [Порядок разработки и распределение задач](CONTRIBUTING.md), [первый backlog](docs/backlog.md).
 - [Сборка, три Jetson и внешний ПК](docs/runbook.md).
 - [Попытка, bag, RViz и сдача](docs/acceptance.md).
-- [Неизвестные параметры организаторов](config/integration.json).
+- [Сеть, адреса плат и NTP на хостах](docs/network_and_time.md).
+- [Подтверждённые и ещё неизвестные параметры](config/integration.json), [сетевая конфигурация](config/network.json).
+- [Индекс документации организаторов](docs/organizer/README.md).
 
 ## Образы и запуск
 
-Конкретные Registry, базовые образы, ROS 2 и SDK в ТЗ не названы.
-Заполните `deploy/.env.example` в локальный `deploy/.env` и `config/integration.json`.
-В инструкции [runbook](docs/runbook.md) приведены отдельные команды для головы,
-левой камеры, правой камеры и внешнего ПК. Поля `UNSET` блокируют аппаратную проверку.
-На двух корпусных Jetson используется один образ `CAMERA_IMAGE` с разным `CAMERA_SIDE`.
-Версии образов указываются по digest и фиксируются в `releases/<tag>.json`.
+| Назначение | Базовый образ в локальном Registry |
+| --- | --- |
+| Головной Jetson | `registry.lab.home.arpa/base_images/ros2-base-humble-jetson:v1.0.1` |
+| Обе боковые камеры | `registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0` |
+| Рабочий ПК amd64, если нужен контейнер | `registry.lab.home.arpa/base_images/ros2-base-humble-amd64:v1.0.1` |
 
-Официальное ТЗ не задаёт ROS-дистрибутив и точную версию JetPack.
-Humble в CI — только переносимый профиль проверки сборки, не утверждение о совместимости
-базовых образов организаторов с Ubuntu 22.04 или Jetson Nano.
+Удалённое зеркало — `registry.cookcloud.ru` с теми же путями образов. Сервисы:
+Nextcloud — `cloud.lab.home.arpa`, NTP — `ntp.lab.home.arpa` (`192.168.88.50`).
+
+Скопируйте `deploy/.env.example` в `deploy/.env`: базы и Humble уже заполнены,
+нужно назначить командные `HEAD_IMAGE`/`CAMERA_IMAGE`, выданный DOMAIN_ID и UID/GID.
+Сборка и отдельный запуск каждой платы описаны в [runbook](docs/runbook.md).
+Для двух камер используется один образ с `CAMERA_SIDE=left/right`.
+
+Штатные камеры требуют UnitreeCameraSDK и OpenCV **4.1.1** в отдельном процессе
+без `cv_bridge`; head-perception может использовать свой OpenCV. Предпочтительный
+язык аппаратных узлов — C++, FreeDog Python допустим. Для RL рекомендован GPU,
+но ONNX/TensorRT/CUDA backend выбирается после проверки реального JetPack и модели.
+
+Ссылки на SDK теперь известны, но commits, защитные функции FreeDog, адрес головы,
+соответствие `.14`/`.15` камерам, словарь ArUco и калибровки ещё не подтверждены.
+Версии образов фиксируются по digest. CI на amd64/Humble проверяет каркас;
+он не подтверждает ABI камер и совместимость с Jetson/L4T.
 
 ## Первое размещение на GitHub
 

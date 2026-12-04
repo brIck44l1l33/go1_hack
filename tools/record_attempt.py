@@ -10,6 +10,7 @@ import shlex
 import subprocess
 import sys
 from common import ROOT, git, read_json, require_domain, validate_attempt
+from check_time_sync import check_local_time
 
 
 def required_topics():
@@ -57,12 +58,13 @@ def main():
         raise ValueError('Commit source changes before recording a versioned attempt')
     if folder.exists():
         raise ValueError('Attempt already exists; choose a fresh ID')
+    time_sync = check_local_time()
     preflight_topics()
     folder.mkdir(parents=True, exist_ok=False)
     manifest = {
         'attempt_id': attempt, 'source_commit': git('rev-parse', 'HEAD'),
         'started_at_utc': datetime.now(timezone.utc).isoformat(),
-        'ros_domain_id': domain, 'command': cmd,
+        'ros_domain_id': domain, 'command': cmd, 'local_time_sync': time_sync,
         'head_image': os.environ.get('HEAD_IMAGE', 'UNSET'),
         'camera_image': os.environ.get('CAMERA_IMAGE', 'UNSET'),
         'topics': required_topics(), 'recording_status': 'starting',

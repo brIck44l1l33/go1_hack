@@ -68,6 +68,21 @@ def check(root=ROOT, hardware=False):
         raise ValueError('Supplied specification was modified')
     integration = read_json(root / 'config/integration.json')
     pending = [k for k, v in integration.items() if v == 'UNSET' or v is False]
+    if integration['ros_distro'] != 'humble' or integration['camera_opencv_version'] != '4.1.1':
+        raise ValueError('Organizer ROS / vendor OpenCV versions changed without review')
+    network = read_json(root / 'config/network.json')
+    pending += ['network.' + k for k, value in network['deployment'].items() if value == 'UNSET']
+    camera_pkg = packages['go1_cameras']
+    if camera_pkg.findtext('export/build_type') != 'ament_cmake':
+        raise ValueError('Camera SDK scaffold must use the C++/ament_cmake package')
+    camera_deps = {d.text for d in camera_pkg.findall('depend') + camera_pkg.findall('exec_depend')}
+    if 'cv_bridge' in camera_deps:
+        raise ValueError('cv_bridge must not enter the vendor camera process')
+    source_index = read_json(root / 'docs/organizer/source_index.json')
+    for item in source_index['sources']:
+        stored = root / item['stored_path']
+        if hashlib.sha256(stored.read_bytes()).hexdigest() != item['stored_sha256']:
+            raise ValueError('Organizer source snapshot was modified: ' + item['stored_path'])
     if hardware and pending:
         raise ValueError('Hardware integration is pending: ' + ', '.join(pending))
     return len(packages), len(recorded), pending

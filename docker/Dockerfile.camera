@@ -1,17 +1,16 @@
-ARG BASE_IMAGE
+ARG BASE_IMAGE=registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0
 FROM ${BASE_IMAGE}
-ARG ROS_DISTRO
-ENV ROS_DISTRO=${ROS_DISTRO}
+ARG ROS_DISTRO=humble
+ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash
+ENV ROS_DISTRO=${ROS_DISTRO} ROS_SETUP_FILE=${ROS_SETUP_FILE}
 SHELL ["/bin/bash", "-c"]
+USER root
 WORKDIR /opt/go1_ws
 COPY src/ src/
 COPY config/ config/
-RUN test -n "$ROS_DISTRO" && test "$ROS_DISTRO" != UNSET \
-    && test -f "/opt/ros/$ROS_DISTRO/setup.bash" \
-    && command -v colcon && command -v python3 \
-    && source "/opt/ros/$ROS_DISTRO/setup.bash" \
-    && colcon build --packages-select go1_interfaces go1_cameras --merge-install
+COPY docker/source_ros.sh docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
+RUN bash /opt/go1/build_workspace.sh camera
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN chmod +x /entrypoint.sh /opt/go1/overlay_entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["ros2", "launch", "go1_cameras", "camera.launch.py"]
