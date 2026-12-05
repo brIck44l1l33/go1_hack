@@ -100,6 +100,38 @@ TEST(Controller, PolicyRunsAt50HzThenDamps)
   }
 }
 
+TEST(Controller, StandOnlyHoldsPoseThenReleasesPolicy)
+{
+  const auto cfg = PolicyConfig::load(kModels + "/deploy.yaml");
+  Controller c(cfg, make_onnx_policy(kModels + "/policy.onnx", cfg.observation_size), options(cfg));
+  RobotState s = lying();
+  c.set_stand_only(true);
+  ASSERT_TRUE(c.start(0.0, s, nullptr));
+  double t = 0;
+  for (int k = 0; k < 2000; ++k, t += 0.005) {  // 10 с: дольше подъёма и выдержки
+    s.q = c.update(t, s, {0.3F, 0.F, 0.5F})->q;
+  }
+  EXPECT_EQ(c.phase(), Phase::Standing);
+  EXPECT_EQ(c.stats().inferences, 0u);
+  for (int i = 0; i < kJoints; ++i) {
+    EXPECT_NEAR(s.q[i], cfg.default_q[i], 1e-5);
+  }
+  c.set_stand_only(false);
+  for (int k = 0; k < 100; ++k, t += 0.005) {
+    s.q = c.update(t, s, {0.3F, 0.F, 0.F})->q;
+  }
+  EXPECT_EQ(c.phase(), Phase::Policy);
+  EXPECT_NEAR(static_cast<double>(c.stats().inferences), 25.0, 2.0);
+  c.set_stand_only(true);  // обратно в стойку во время политики
+  for (int k = 0; k < 400; ++k, t += 0.005) {
+    s.q = c.update(t, s, {0.3F, 0.F, 0.F})->q;
+  }
+  EXPECT_EQ(c.phase(), Phase::Standing);
+  for (int i = 0; i < kJoints; ++i) {
+    EXPECT_NEAR(s.q[i], cfg.default_q[i], 1e-5);
+  }
+}
+
 TEST(Controller, RefusesStartOutsideLimits)
 {
   const auto cfg = PolicyConfig::load(kModels + "/deploy.yaml");

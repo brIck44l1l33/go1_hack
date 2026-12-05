@@ -17,6 +17,8 @@ def generate_launch_description():
                               description='true — реально отправлять команды приводам'),
         DeclareLaunchArgument('local_ip', default_value='192.168.123.16'),
         DeclareLaunchArgument('command_source', default_value='topic'),
+        DeclareLaunchArgument('stand_only', default_value='false',
+                              description='true — после подъёма только держать стойку, без политики'),
     ]
     model_dir = LaunchConfiguration('model_dir')
     node = Node(
@@ -33,6 +35,7 @@ def generate_launch_description():
                 'enable_motion': ParameterValue(LaunchConfiguration('enable_motion'), value_type=bool),
                 'local_ip': LaunchConfiguration('local_ip'),
                 'command_source': LaunchConfiguration('command_source'),
+                'stand_only': ParameterValue(LaunchConfiguration('stand_only'), value_type=bool),
             },
         ],
     )

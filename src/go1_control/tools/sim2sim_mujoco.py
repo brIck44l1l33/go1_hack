@@ -406,10 +406,58 @@ def run_udp(args, name):
     return rec.evaluate(name, scenario(name))
 
 
+def run_mcu(args):
+    """Свободный эмулятор MCU: без сценария, команды /cmd_vel даёт кто угодно (телеуправление,
+    go1_hang_test.py). --hang: корпус закреплён в воздухе, лапы свободны (как на подвесе)."""
+    from ucl.common import genCrc
+    sim = Go1Sim(args.mjcf, joint_damping=args.joint_damping)
+    hang_q = sim.data.qpos[:7].copy()
+    if args.hang:
+        hang_q[2] = 0.6
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(('127.0.0.1', args.mcu_port))
+    sock.setblocking(False)
+    node_addr = ('127.0.0.1', args.node_port)
+    viewer = mujoco.viewer.launch_passive(sim.model, sim.data) if args.viewer else None
+    q_cmd, kp, kd = sim.q, np.zeros(12), np.zeros(12)
+    sim.set_gains(kp, kd)
+    tick, wall0 = 0, time.monotonic()
+    print(f'MCU on 127.0.0.1:{args.mcu_port} -> go1_control 127.0.0.1:{args.node_port}; '
+          f'{"на подвесе" if args.hang else "на полу"}; Ctrl+C - выход', flush=True)
+    try:
+        while args.duration <= 0 or tick * sim.dt < args.duration:
+            tick += 1
+            sock.sendto(lowstate_frame(sim, tick, genCrc), node_addr)
+            while True:
+                try:
+                    wire, _ = sock.recvfrom(2048)
+                except BlockingIOError:
+                    break
+                if len(wire) == 614:
+                    q_cmd, kp, kd = decode_lowcmd(wire)
+            sim.command(q_cmd, kp, kd)
+            sim.step()
+            if args.hang:
+                sim.data.qpos[:7] = hang_q
+                sim.data.qvel[:6] = 0.0
+            if viewer is not None and tick % 10 == 0:
+                if not viewer.is_running():
+                    break
+                viewer.sync()
+            if tick % 1000 == 0:
+                print(f't={tick * sim.dt:6.1f}s  pos=({sim.pos[0]:+.2f},{sim.pos[1]:+.2f},{sim.pos[2]:.2f}) '
+                      f'yaw={math.degrees(sim.yaw()):+6.1f}°  kp={kp.max():.0f}', flush=True)
+            time.sleep(max(0.0, wall0 + tick * sim.dt - time.monotonic()))
+    except KeyboardInterrupt:
+        pass
+    if viewer is not None:
+        viewer.close()
+
+
 # --------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('mode', choices=('policy', 'udp'))
+    ap.add_argument('mode', choices=('policy', 'udp', 'mcu'))
     ap.add_argument('--mjcf', required=True, help='scene.xml модели unitree_go1 (go1-simulator-public/models/mujoco)')
     ap.add_argument('--models', required=True, help='каталог с deploy.yaml и policy.onnx')
     ap.add_argument('--py-src', help='каталог пакета go1_rl_controller (режим policy)')
@@ -425,6 +473,8 @@ def main():
     ap.add_argument('--wait', type=float, default=30.0, help='udp: ждать первую команду узла, с')
     ap.add_argument('--mcu-port', type=int, default=8007)
     ap.add_argument('--node-port', type=int, default=8090)
+    ap.add_argument('--hang', action='store_true', help='mcu: корпус закреплён в воздухе (подвес)')
+    ap.add_argument('--duration', type=float, default=0.0, help='mcu: длительность, с (0 - до Ctrl+C)')
     ap.add_argument('--out', default='', help='JSON с результатами')
     args = ap.parse_args()
 
@@ -441,6 +491,9 @@ def main():
                 r['variant'] = vname
                 results.append(r)
                 print(json.dumps(r, ensure_ascii=False))
+    elif args.mode == 'mcu':
+        run_mcu(args)
+        return
     else:
         # Один сценарий за запуск: между сценариями узел ушёл бы в демпфирование
         # по потере телеметрии. Для следующего сценария перезапустите go1_control.

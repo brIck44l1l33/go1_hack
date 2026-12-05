@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-${ROS_DISTRO}-geometry-msgs ros-${ROS_DISTRO}-sensor-msgs \
         ros-${ROS_DISTRO}-std-msgs ros-${ROS_DISTRO}-std-srvs \
         ros-${ROS_DISTRO}-launch-ros ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+        ros-${ROS_DISTRO}-rclpy ros-${ROS_DISTRO}-rcl-interfaces python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
 # ONNX Runtime C++ (готовый релиз Microsoft под архитектуру образа).
@@ -38,6 +39,15 @@ RUN pip3 install --no-cache-dir \
         "${FDS_RELEASE}/free_dog_unitree_safety-0.1.0b3-cp310-cp310-linux_$(uname -m).whl" \
     && python3 -c 'import robot_interface; from ucl.go1 import Go1Client'
 
+# go1 <команда>: запуск в окружении ROS + go1_ws, для docker exec:
+#   docker exec -it go1_control go1 check [--watch] | go1 teleop | go1 ros2 ...
+RUN printf '%s\n' '#!/bin/bash' \
+      'source /opt/ros/'"${ROS_DISTRO}"'/setup.bash && source /opt/go1_ws/install/setup.bash' \
+      'case "$1" in' \
+      '  teleop) shift; exec ros2 run go1_control go1_teleop.py "$@" ;;' \
+      '  check) shift; exec ros2 run go1_control go1_sensor_check.py "$@" ;;' \
+      '  *) exec "$@" ;;' \
+      'esac' > /usr/local/bin/go1 && chmod +x /usr/local/bin/go1
 RUN if ! id -u ros >/dev/null 2>&1; then useradd -m -s /bin/bash ros; fi \
     && install -d -o ros /opt/go1_ws/src /tmp/ros_log
 USER ros

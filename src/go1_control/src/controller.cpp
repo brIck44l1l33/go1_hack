@@ -140,7 +140,7 @@ std::optional<MotorCommand> Controller::update(
 
   const bool tick_due = last_tick_ < 0 || now - last_tick_ >= config_.step_dt - 1e-3;  // допуск на дрожание цикла 1 мс
   const double elapsed = now - phase_started_;
-  const bool standing = elapsed < options_.stand_duration + options_.settle_duration;
+  const bool standing = stand_only_ || elapsed < options_.stand_duration + options_.settle_duration;
   const Vec12 & kp = standing ? options_.stand_kp : options_.run_kp;
   const Vec12 & kd = standing ? options_.stand_kd : options_.run_kd;
   if (!tick_due) {
@@ -163,6 +163,7 @@ std::optional<MotorCommand> Controller::update(
     }
     target_ = filter_target(goal, state, kp, kd);
     last_action_.fill(0.F);
+    policy_started_ = false;  // после стойки политика начинается с чистой истории
     return make_command(kp, kd);
   }
 

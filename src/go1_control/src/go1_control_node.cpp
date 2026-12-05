@@ -23,6 +23,7 @@
 #include "sensor_msgs/msg/imu.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "std_msgs/msg/int16_multi_array.hpp"
+#include "rcl_interfaces/msg/set_parameters_result.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_srvs/srv/trigger.hpp"
 
@@ -159,6 +160,7 @@ public:
     start_mask_ = button_mask(string_array("remote_start_buttons", {"L1", "A"}));
 
     yaw_hold_ = declare_parameter("yaw_hold.enabled", false);
+    stand_only_ = declare_parameter("stand_only", false);
     yaw_kp_ = static_cast<float>(declare_parameter("yaw_hold.kp", 1.5));
     yaw_max_wz_ = static_cast<float>(declare_parameter("yaw_hold.max_wz", 0.3));
 
@@ -167,6 +169,23 @@ public:
     foot_pub_ = create_publisher<std_msgs::msg::Int16MultiArray>("~/foot_force", 10);
     target_pub_ = create_publisher<sensor_msgs::msg::JointState>("~/target", 10);
     phase_pub_ = create_publisher<std_msgs::msg::String>("~/phase", rclcpp::QoS(1).transient_local());
+    stats_pub_ = create_publisher<std_msgs::msg::String>("~/stats", 10);
+    cmd_applied_pub_ = create_publisher<geometry_msgs::msg::Twist>("~/cmd_applied", 10);
+
+    // Меняются на ходу: ros2 param set /go1_control stand_only false
+    param_cb_ = add_on_set_parameters_callback(
+      [this](const std::vector<rclcpp::Parameter> & params) {
+        rcl_interfaces::msg::SetParametersResult result;
+        result.successful = true;
+        for (const auto & p : params) {
+          if (p.get_name() == "stand_only") {
+            stand_only_ = p.as_bool();
+          } else if (p.get_name() == "yaw_hold.enabled") {
+            yaw_hold_ = p.as_bool();
+          }
+        }
+        return result;
+      });
 
     cmd_sub_ = create_subscription<geometry_msgs::msg::Twist>(
       "cmd_vel", 10, [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) {
@@ -333,6 +352,7 @@ private:
     double last_state_at = -1;
     double last_publish = -1;
     double last_report = monotonic_now();
+    double last_stats = -1;
     Phase reported = Phase::Idle;
     publish_phase(reported);
     RobotState state;
@@ -403,9 +423,12 @@ private:
           controller_->stop(t0);
         }
 
+        controller_->set_stand_only(stand_only_.load());
         std::optional<MotorCommand> target;
+        Vec3 applied{};
         if (fresh) {
-          target = controller_->update(t0, state, current_command(t0, state));
+          applied = current_command(t0, state);
+          target = controller_->update(t0, state, applied);
         }
         if (target && enable_motion_ && !tripped) {
           std::string reason;
@@ -431,6 +454,13 @@ private:
         if (fresh && rclcpp::ok() && t0 - last_publish >= 1.0 / publish_rate_hz_) {
           last_publish = t0;
           publish_state(state, target);
+          geometry_msgs::msg::Twist tw;
+          if (controller_->phase() == Phase::Policy) {
+            tw.linear.x = applied[0];
+            tw.linear.y = applied[1];
+            tw.angular.z = applied[2];
+          }
+          cmd_applied_pub_->publish(tw);
         }
       } catch (const std::exception & e) {
         // Ошибка политики/наблюдений -> демпфирование; ошибка форка/сокета -> тоже.
@@ -442,6 +472,24 @@ private:
       max_work = std::max(max_work, work);
       sum_work += work;
       ++loops;
+      if (t0 - last_stats >= 0.5 && rclcpp::ok()) {
+        last_stats = t0;
+        const auto & st = controller_->stats();
+        std_msgs::msg::String m;
+        m.data = "{\"phase\": \"" + std::string(to_string(controller_->phase())) +
+          "\", \"enable_motion\": " + (enable_motion_ ? "true" : "false") +
+          ", \"stand_only\": " + (stand_only_.load() ? "true" : "false") +
+          ", \"yaw_hold\": " + (yaw_hold_.load() ? "true" : "false") +
+          ", \"tripped\": " + (tripped ? "true" : "false") +
+          ", \"sent\": " + std::to_string(sends) + ", \"rejects\": " + std::to_string(rejects) +
+          ", \"last_reject\": \"" + last_reject + "\"" +
+          ", \"no_state\": " + std::to_string(missing) +
+          ", \"inferences\": " + std::to_string(st.inferences) +
+          ", \"torque_rejects\": " + std::to_string(st.torque_rejects) +
+          ", \"step_clips\": " + std::to_string(st.step_clips) +
+          ", \"overruns\": " + std::to_string(overruns) + "}";
+        stats_pub_->publish(m);
+      }
       if (t0 - last_report >= 2.0) {
         const auto & st = controller_->stats();
         RCLCPP_INFO(get_logger(),
@@ -481,7 +529,8 @@ private:
   std::string command_source_;
   float stick_deadzone_ = 0.08F;
   uint16_t estop_mask_ = 0, start_mask_ = 0;
-  bool yaw_hold_ = false, yaw_locked_ = false;
+  std::atomic<bool> yaw_hold_{false}, stand_only_{false};
+  bool yaw_locked_ = false;
   float yaw_kp_ = 1.5F, yaw_max_wz_ = 0.3F, yaw_ref_ = 0.F;
 
   std::mutex cmd_mutex_;
@@ -495,7 +544,9 @@ private:
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_pub_, target_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_pub_;
   rclcpp::Publisher<std_msgs::msg::Int16MultiArray>::SharedPtr foot_pub_;
-  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr phase_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr phase_pub_, stats_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_applied_pub_;
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_sub_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr start_srv_, stop_srv_;
 };

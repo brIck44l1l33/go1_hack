@@ -57,6 +57,11 @@ public:
   void stop(double now);
   // Полный сброс в Idle: больше ничего не отправлять.
   void idle();
+  // Только стойка: после подъёма держать default_q и не включать политику
+  // (проверка на подвесе). Сброс в false -> политика с чистой историей наблюдений.
+  // Включение во время политики -> плавный возврат в стойку (тот же фильтр шага).
+  void set_stand_only(bool value) {stand_only_ = value;}
+  bool stand_only() const {return stand_only_;}
 
   // Команда для текущего такта или nullopt (Idle). Цель пересчитывается раз в
   // step_dt; между пересчётами возвращается та же цель (её повторяет цикл отправки).
@@ -81,6 +86,7 @@ private:
   Vec12 target_{};  // порядок SDK, последняя принятая цель
   Vec12 last_action_{};
   bool policy_started_ = false;
+  bool stand_only_ = false;
   ControllerStats stats_;
 };
 
