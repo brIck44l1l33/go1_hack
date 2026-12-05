@@ -1,26 +1,142 @@
 ARG BASE_IMAGE=registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1
-FROM ${BASE_IMAGE}
+
+FROM ${BASE_IMAGE} AS head-realsense
+
 ARG ROS_DISTRO=humble
 ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash
+ARG BUILD_JOBS=4
+
 ENV ROS_DISTRO=${ROS_DISTRO} ROS_SETUP_FILE=${ROS_SETUP_FILE}
+
 SHELL ["/bin/bash", "-c"]
 USER root
+
+# ==========================================
+# RealSense: system dependencies
+# ==========================================
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libusb-1.0-0-dev \
+    libudev-dev \
+    libssl-dev \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# ==========================================
+# RealSense: librealsense SDK 2.54.1
+# ==========================================
+
+RUN set -eo pipefail; \
+    git clone --depth 1 --branch v2.54.1 \
+        https://github.com/realsenseai/librealsense.git \
+        /tmp/librealsense; \
+    cd /tmp/librealsense; \
+    test "$(git rev-parse HEAD)" = \
+        "8ffb17b027e100c2a14fa21f01f97a1921ec1e1b"; \
+    cmake -S . -B build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/librealsense \
+        -DFORCE_RSUSB_BACKEND=ON \
+        -DBUILD_WITH_CUDA=OFF \
+        -DBUILD_GRAPHICAL_EXAMPLES=OFF \
+        -DBUILD_GLSL_EXTENSIONS=OFF \
+        -DBUILD_EXAMPLES=OFF \
+        -DBUILD_TOOLS=ON \
+        -DBUILD_UNIT_TESTS=OFF \
+        -DBUILD_PYTHON_BINDINGS=OFF \
+        -DIMPORT_DEPTH_CAM_FW=OFF \
+        -DCHECK_FOR_UPDATES=OFF; \
+    cmake --build build --parallel "${BUILD_JOBS}"; \
+    cmake --install build; \
+    cd /; \
+    rm -rf /tmp/librealsense
+
+# ==========================================
+# RealSense: ROS 2 driver and diagnostics
+# ==========================================
+
+COPY docker/source_ros.sh /opt/go1/
+
+RUN mkdir -p /opt/realsense_ws/src
+
+WORKDIR /opt/realsense_ws/src
+
+RUN git clone --depth 1 --branch 4.54.1 \
+        https://github.com/realsenseai/realsense-ros.git \
+    && git clone --depth 1 --branch 4.0.0 \
+        https://github.com/ros/diagnostics.git \
+    && test "$(git -C realsense-ros rev-parse HEAD)" = \
+        "ae45d4969f5a7105a6a9e0deeadc785004d72441" \
+    && test "$(git -C diagnostics rev-parse HEAD)" = \
+        "e2a9d17f49224f1d57203bdd603b89214c0e2f29"
+
+# Fix missing physical port metadata in bag playback.
+RUN set -eo pipefail; \
+    cd realsense-ros; \
+    file=realsense2_camera/src/rs_node_setup.cpp; \
+    test "$(grep -Fc 'auto device_port_id = _dev.get_info(RS2_CAMERA_INFO_PHYSICAL_PORT);' "$file")" = 1; \
+    sed -i 's@auto device_port_id = _dev.get_info(RS2_CAMERA_INFO_PHYSICAL_PORT);@auto device_port_id = _dev.supports(RS2_CAMERA_INFO_PHYSICAL_PORT) ? _dev.get_info(RS2_CAMERA_INFO_PHYSICAL_PORT) : "N/A (playback)";@' "$file"; \
+    git diff --check; \
+    git diff
+
+WORKDIR /opt/realsense_ws
+
+RUN set -eo pipefail; \
+    source /opt/go1/source_ros.sh; \
+    export MAKEFLAGS="-j${BUILD_JOBS}"; \
+    export CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS}"; \
+    colcon build \
+        --merge-install \
+        --executor sequential \
+        --packages-select \
+            diagnostic_updater \
+            realsense2_camera_msgs \
+            realsense2_camera \
+        --event-handlers console_direct+ \
+        --cmake-args \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_WITH_OPENMP=OFF \
+            -Drealsense2_DIR=/opt/librealsense/lib/cmake/realsense2
+
+# Verify installed ROS packages.
+RUN source /opt/go1/source_ros.sh \
+    && ros2 pkg prefix diagnostic_updater \
+    && ros2 pkg prefix realsense2_camera \
+    && ros2 pkg executables realsense2_camera
+
+# ==========================================
+# Full head image
+# ==========================================
+
+FROM head-realsense AS head
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential libboost-dev libmsgpack-dev \
     && rm -rf /var/lib/apt/lists/*
-# Cache the pinned SDK separately from application code. The base MUST provide
-# CPython 3.10 + matching rclpy, compiler, headers and venv support.
+
+# FreeDog SDK installation.
 COPY config/freedog_sdk.lock.json /opt/go1/freedog_sdk.lock.json
 COPY docker/source_ros.sh docker/install_freedog_sdk.py /opt/go1/
+
 RUN source /opt/go1/source_ros.sh \
     && python3 /opt/go1/install_freedog_sdk.py \
        --lock /opt/go1/freedog_sdk.lock.json --prefix /opt/go1-sdk
+
+# Build project workspace.
 WORKDIR /opt/go1_ws
+
 COPY src/ src/
 COPY config/ config/
 COPY docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
+
 RUN bash /opt/go1/build_workspace.sh head
+
 COPY docker/entrypoint.sh /entrypoint.sh
+
 RUN chmod +x /entrypoint.sh /opt/go1/overlay_entrypoint.sh
+
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["ros2", "launch", "go1_bringup", "dev.launch.py"]

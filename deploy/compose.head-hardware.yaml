@@ -1,0 +1,14 @@
+services:
+  head:
+    device_cgroup_rules:
+      - 'c 189:* rmw'
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+    command:
+      - ros2
+      - launch
+      - go1_bringup
+      - dev.launch.py
+      - 'enable_front_camera:=true'
+      - 'front_rgb_profile:=${FRONT_RGB_PROFILE:-640x480x30}'
+      - 'front_jpeg_quality:=${FRONT_JPEG_QUALITY:-85}'
