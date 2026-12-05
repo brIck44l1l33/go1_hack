@@ -56,7 +56,7 @@ RUN printf '%s\n' '#!/bin/bash' \
       '  *) exec "$@" ;;' \
       'esac' > /usr/local/bin/go1 && chmod +x /usr/local/bin/go1
 RUN if ! id -u ros >/dev/null 2>&1; then useradd -m -s /bin/bash ros; fi \
-    && install -d -o ros /opt/go1_ws/src /tmp/ros_log
+    && install -d -o ros /opt/go1_ws /opt/go1_ws/src /tmp/ros_log
 USER ros
 COPY --chown=ros src/go1_control /opt/go1_ws/src/go1_control
 RUN source /opt/ros/${ROS_DISTRO}/setup.bash \
