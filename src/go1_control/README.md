@@ -1,7 +1,9 @@
 # go1_control — RL-политика на реальном Go1 Pro (C++)
 
-Пакет запускает ту же политику, что `go1_rl_controller` (формат `deploy.yaml` + `policy.onnx`
-из unitree_rl_lab), но на реальном роботе. Низкоуровневый обмен идёт **только через форк**
+Пакет запускает политику в формате unitree_rl_lab (`deploy.yaml` + `policy.onnx`) на реальном роботе.
+По умолчанию — **Kp40-Task1** (`Unitree-Go1-Real-Flat-Kp40-Task1`, дообучение Kp40 под задание 1, Kp=40, Kd=1.0);
+запасные: прежняя Kp40 — `models/kp40`, v6 — `models/v6_sim`;
+подробности и SHA-256 — `models/MODEL_INFO.md`. Низкоуровневый обмен идёт **только через форк**
 [free-dog-unitree-safety](https://github.com/Urika000/free-dog-unitree-safety):
 `Go1Client.read_telemetry()` и `Go1Client.send_safe()` → `PositionLimit` → `PowerProtect` → UDP.
 
@@ -47,13 +49,13 @@ CPython и вызывает `Go1Client` напрямую, без отдельн�
 | `peer_ip` / `peer_port` | 192.168.123.10 / 8007 | низкоуровневый MCU |
 | `state_timeout`, `command_timeout`, `power_factor` | 0.02, 0.05, 9 | передаются в `Go1Client` (как в `CONFIG.json` форка) |
 | `request_telemetry` | false | стартовый пакет `mode=0`, если MCU молчит. Только на закреплённом роботе |
-| `kp`, `kd` | из deploy.yaml; `kd: [1, 2, 2]` | 3 числа — hip/thigh/calf; 12 — порядок SDK. **Для v6** нужен `kd: [1.0, 2.0, 2.0]`, иначе суставы без демпфирования (в симуляции его давало вязкое трение MJCF). **Для политики, обученной с реальными Kp/Kd**, строку `kd` закомментируйте |
+| `kp`, `kd` | из deploy.yaml (Kp40-Task1 и Kp40: 40 / 1.0) | 3 числа — hip/thigh/calf; 12 — порядок SDK. Для Kp40-Task1 и Kp40 не задавать. **Только для запасной v6** (`models/v6_sim`) нужен `kd: [1.0, 2.0, 2.0]`: в симуляции демпфирование давало вязкое трение MJCF |
 | `stand_kp`, `stand_kd` | как `kp`, `kd` | коэффициенты на подъёме |
 | `damp_kd` | [2, 2, 2] | демпфирование при остановке |
 | `stand_duration`, `settle_duration` | 3.0, 1.0 с | подъём и выдержка |
 | `command_source` | topic | `topic` — `/cmd_vel`; `remote` — стики пульта (левый: vx/vy, правый X: wz) |
 | `cmd_timeout` | 0.5 с | нет `/cmd_vel` дольше — команда 0 (стоять) |
-| `max_vx`, `max_vy`, `max_wz` | 0.6, 0.2, 0.8 | ограничение команд (поверх диапазонов из deploy.yaml) |
+| `max_vx`, `max_vy`, `max_wz` | 0.6, 0.05, 0.8 | ограничение команд (поверх диапазонов из deploy.yaml) |
 | `yaw_hold.enabled`, `.kp`, `.max_wz` | false, 1.5, 0.3 | удержание курса по IMU при `wz=0` — для коридора в задании 1 |
 | `remote_stop_buttons`, `remote_start_buttons` | [L2, B], [L1, A] | комбинации пульта; `["none"]` — выключить |
 | `io_rate_hz` | 200 | частота `send_safe`. **Не выше частоты LowState**: форк отвергает повторный `tick` |
@@ -101,6 +103,32 @@ ros2 launch go1_control go1_control.launch.py enable_motion:=true local_ip:=127.
     params:=<yaml с peer_ip: 127.0.0.1 и autostart: true>
 ```
 `--press "10:0x220"` — нажать L2+B на 10-й секунде (проверка аварийного останова).
+
+## Sim2sim в MuJoCo (`tools/sim2sim_mujoco.py`)
+
+Нужно: `pip install mujoco onnxruntime numpy pyyaml`, модель MuJoCo из
+`go1-simulator-public/models/mujoco/unitree_go1/scene.xml`, для режима `udp` — ROS 2 Humble и форк FreeDog.
+Привод в MuJoCo — как на роботе: `tau = kp (q* - q) - kd dq` с ограничением 23.7 / 35.55 Н·м,
+вязкое трение MJCF 1/2/2 заменено на `--joint-damping` (по умолчанию 0.1).
+
+**Режим `policy`** — политика внутри скрипта (эталон `go1_rl_controller`, совпадение с C++ проверено),
+быстрее реального времени, набор вариантов рандомизации:
+```bash
+python3 tools/sim2sim_mujoco.py policy --mjcf <go1-simulator-public>/models/mujoco/unitree_go1/scene.xml \
+    --models models --py-src <hack_sol>/src/go1_rl_controller --suite --out sim2sim.json
+# --viewer — окно MuJoCo; --push — толчки; --yaw-hold — удержание курса, как в узле
+```
+Варианты: nominal, +1.5 кг на корпусе со смещением ЦМ, трение ×0.6, задержка 10 мс,
+демпфирование суставов 0.3, Kp ×0.8, worst (всё вместе). Сценарии: stand, straight (0.35 м/с, 3 м),
+turn (0.5 рад/с, 180°), arc (0.35 м/с, 0.1 рад/с, R = 3.5 м), task1 (весь сценарий задания 1).
+
+**Режим `udp`** — MuJoCo изображает MCU робота, управляет **сам узел go1_control** (C++, форк, 200 Гц):
+```bash
+# терминал 1 (yaml: peer_ip: "127.0.0.1", autostart: true)
+ros2 launch go1_control go1_control.launch.py enable_motion:=true local_ip:=127.0.0.1 params:=<yaml>
+# терминал 2 — один сценарий за запуск, потом перезапустить узел
+python3 tools/sim2sim_mujoco.py udp --mjcf .../scene.xml --models models --scenarios task1 --viewer
+```
 
 ## Первый запуск на роботе — по шагам
 

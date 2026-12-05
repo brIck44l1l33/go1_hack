@@ -148,7 +148,7 @@ public:
 
     cmd_timeout_s_ = declare_parameter("cmd_timeout", 0.5);
     max_vx_ = static_cast<float>(declare_parameter("max_vx", 0.6));
-    max_vy_ = static_cast<float>(declare_parameter("max_vy", 0.2));
+    max_vy_ = static_cast<float>(declare_parameter("max_vy", 0.05));
     max_wz_ = static_cast<float>(declare_parameter("max_wz", 0.8));
     command_source_ = declare_parameter("command_source", std::string("topic"));
     if (command_source_ != "topic" && command_source_ != "remote") {
@@ -477,7 +477,7 @@ private:
   int cpu_core_ = -1;
 
   double cmd_timeout_s_ = 0.5;
-  float max_vx_ = 0.6F, max_vy_ = 0.2F, max_wz_ = 0.8F;
+  float max_vx_ = 0.6F, max_vy_ = 0.05F, max_wz_ = 0.8F;
   std::string command_source_;
   float stick_deadzone_ = 0.08F;
   uint16_t estop_mask_ = 0, start_mask_ = 0;

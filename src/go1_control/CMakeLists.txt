@@ -83,7 +83,7 @@ target_link_libraries(go1_policy_replay go1_control_core)
 
 install(TARGETS go1_control_node go1_policy_replay DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY config launch models DESTINATION share/${PROJECT_NAME})
-install(PROGRAMS tools/fake_mcu.py tools/policy_parity.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS tools/fake_mcu.py tools/policy_parity.py tools/sim2sim_mujoco.py DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
