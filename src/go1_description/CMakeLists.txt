@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.8)
 project(go1_description)
+
 find_package(ament_cmake REQUIRED)
-install(FILES README.md DESTINATION share/${PROJECT_NAME})
+
+install(DIRECTORY urdf meshes launch
+  DESTINATION share/${PROJECT_NAME}
+)
+
 ament_package()

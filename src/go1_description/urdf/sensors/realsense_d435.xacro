@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<!--
+  Intel RealSense D435 в голове Go1 (вместо штатных камер головы).
+
+  Кадры повторяют соглашение realsense2_camera (camera_name = ${name}):
+    ${name}_link                   — опорный кадр камеры, совпадает с началом координат
+                                     depth-модуля (левый ИК-объектив); X вперёд, Y влево, Z вверх.
+    ${name}_depth_frame            — = ${name}_link
+    ${name}_depth_optical_frame    — оптический (Z вперёд, X вправо, Y вниз)
+    ${name}_color_frame            — RGB-модуль, на 15 мм правее (Y = -0.015)
+    ${name}_color_optical_frame
+
+  sim:=false (реальный робот): в URDF ТОЛЬКО ${parent} -> ${name}_link.
+    Остальные кадры публикует сам драйвер realsense2_camera (publish_tf:=true).
+    Если описать их ещё и здесь, у кадров окажется два издателя TF.
+  sim:=true (Gazebo): кадры описаны здесь, плюс плагин глубинной камеры.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="realsense_d435" params="name:=camera parent:=trunk sim:=false *origin">
+
+    <joint name="${name}_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+    </joint>
+
+    <link name="${name}_link">
+      <visual>
+        <!-- Корпус 90×25×25 мм; центр корпуса ~17.5 мм правее левого ИК-объектива. -->
+        <origin xyz="-0.0125 -0.0175 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.025 0.090 0.025"/>
+        </geometry>
+        <material name="silver"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.0125 -0.0175 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.025 0.090 0.025"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.072"/>
+        <origin xyz="-0.0125 -0.0175 0" rpy="0 0 0"/>
+        <inertia ixx="5.2e-5" ixy="0" ixz="0" iyy="7.5e-6" iyz="0" izz="5.2e-5"/>
+      </inertial>
+    </link>
+
+    <xacro:if value="${sim}">
+      <joint name="${name}_depth_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${name}_link"/>
+        <child link="${name}_depth_frame"/>
+      </joint>
+      <link name="${name}_depth_frame"/>
+
+      <joint name="${name}_depth_optical_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="${-PI/2} 0 ${-PI/2}"/>
+        <parent link="${name}_depth_frame"/>
+        <child link="${name}_depth_optical_frame"/>
+      </joint>
+      <link name="${name}_depth_optical_frame"/>
+
+      <joint name="${name}_color_joint" type="fixed">
+        <origin xyz="0 -0.015 0" rpy="0 0 0"/>
+        <parent link="${name}_link"/>
+        <child link="${name}_color_frame"/>
+      </joint>
+      <link name="${name}_color_frame"/>
+
+      <joint name="${name}_color_optical_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="${-PI/2} 0 ${-PI/2}"/>
+        <parent link="${name}_color_frame"/>
+        <child link="${name}_color_optical_frame"/>
+      </joint>
+      <link name="${name}_color_optical_frame"/>
+
+      <!-- Тот же плагин и те же топики, что у прежней front_rgbd_camera: /camera/... -->
+      <gazebo reference="${name}_link">
+        <sensor name="${name}_depth" type="depth">
+          <always_on>true</always_on>
+          <visualize>false</visualize>
+          <update_rate>15</update_rate>
+          <camera>
+            <!-- D435 depth FOV 87°×58°, color 69°×42° -->
+            <horizontal_fov>1.5184</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>0.1</near>
+              <far>10.0</far>
+            </clip>
+          </camera>
+          <plugin name="${name}_driver" filename="libgazebo_ros_camera.so">
+            <camera_name>${name}</camera_name>
+            <frame_name>${name}_depth_optical_frame</frame_name>
+            <min_depth>0.1</min_depth>
+            <max_depth>10.0</max_depth>
+            <hack_baseline>0.0</hack_baseline>
+          </plugin>
+        </sensor>
+      </gazebo>
+    </xacro:if>
+
+  </xacro:macro>
+</robot>

@@ -1,0 +1,85 @@
+<?xml version="1.0"?>
+<!--
+  LDROBOT D500 (STL-19P) 2D LiDAR.
+  Паспорт: 0.03–12 м, 5000 изм/с, 10 Гц (6–13 Гц), 360°, UART 230400, корпус 38.6×38.6×33.5 мм.
+  10 Гц × 500 точек = 5000 изм/с, поэтому в симуляции 500 лучей за оборот.
+
+  Кадр ${name}_link — центр вращения дальномера в плоскости луча:
+    X — «перёд» лидара (метка/стрелка на корпусе, 0° по паспорту), Z — вверх.
+  Драйвер ldlidar_stl_ros2 должен публиковать скан с frame_id = ${name}_link,
+  laser_scan_dir:=true переводит отсчёт углов STL-19P (по часовой) в ROS (против часовой).
+
+  На реальном роботе используется только кинематика (joint + link);
+  блок <gazebo> нужен только симулятору и robot_state_publisher его игнорирует.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="ld_d500_lidar" params="name:=lidar parent:=trunk topic:=scan *origin">
+
+    <joint name="${name}_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+    </joint>
+
+    <link name="${name}_link">
+      <visual>
+        <!-- Корпус 33.5 мм; плоскость луча примерно на середине высоты. -->
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.0195" length="0.0335"/>
+        </geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.0195" length="0.0335"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.047"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="8.9e-6" ixy="0" ixz="0" iyy="8.9e-6" iyz="0" izz="8.9e-6"/>
+      </inertial>
+    </link>
+
+    <gazebo reference="${name}_link">
+      <material>Gazebo/Black</material>
+      <sensor name="${name}_d500" type="ray">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <update_rate>10</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>500</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.03</min>
+            <max>12.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.02</stddev>
+          </noise>
+        </ray>
+        <plugin name="${name}_d500_driver" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <remapping>~/out:=${topic}</remapping>
+          </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <frame_name>${name}_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+
+  </xacro:macro>
+</robot>
