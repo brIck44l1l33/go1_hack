@@ -1,5 +1,127 @@
 # go1_cameras
 
+## Быстрый старт — тестирование без физического робота
+
+Для запуска необходимы Git, Docker с поддержкой ARM64
+и доступ к Registry организаторов.
+
+На Windows рекомендуется использовать Docker Desktop и WSL2.
+
+### 1. Клонирование репозитория
+
+```bash
+git clone -b feature/camera-driver \
+  https://github.com/brIck44l1l33/go1_hack.git
+
+cd go1_hack
+```
+
+### 2. Сборка Docker-образа
+
+```bash
+docker build \
+  --platform linux/arm64 \
+  -f docker/Dockerfile.camera \
+  -t go1-camera:arm64-dev \
+  .
+```
+
+Базовый образ организаторов загружается автоматически.
+При необходимости следует авторизоваться в Registry:
+
+```bash
+docker login registry.cookcloud.ru
+```
+
+Все необходимые операции компиляции выполняются автоматически.
+
+### 3. Запуск синтетических камер
+
+В первом терминале:
+
+```bash
+docker run --rm -it \
+  --platform linux/arm64 \
+  --name go1-camera-test \
+  -e ROS_DOMAIN_ID=155 \
+  -e TEAM_ROS_DOMAIN_ID=155 \
+  go1-camera:arm64-dev \
+  bash -c '
+    mkdir -p /tmp/drm_test
+    ln -sfn /usr/lib/aarch64-linux-gnu/libdrm.so.2.4.0 /tmp/drm_test/libdrm.so.2
+    export LD_LIBRARY_PATH="/tmp/drm_test:$LD_LIBRARY_PATH"
+
+    exec ros2 launch go1_cameras test_pair.launch.py
+  '
+```
+
+Будут запущены два узла, имитирующие левую и правую камеры.
+
+Временное исправление libdrm необходимо для тестирования
+в условиях эмуляции ARM64 на компьютере без Jetson Runtime.
+На физическом роботе его применять не следует без диагностики.
+
+ROS_DOMAIN_ID=155 используется только для локального тестирования.
+
+### 4. Проверка работы драйвера
+
+Во втором терминале подключиться к запущенному контейнеру:
+
+```bash
+docker exec -it go1-camera-test bash
+```
+
+Внутри контейнера выполнить:
+
+```bash
+source /opt/go1/source_ros.sh
+source /opt/go1_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=155
+export TEAM_ROS_DOMAIN_ID=155
+export LD_LIBRARY_PATH="/tmp/drm_test:$LD_LIBRARY_PATH"
+
+ros2 run go1_cameras smoke_test.py
+```
+
+Пример успешного результата:
+
+```text
+left: 50 frames, 10.00 Hz
+right: 50 frames, 10.00 Hz
+PASS: both compressed topics, headers and JPEG markers
+```
+
+Количество кадров и измеренная частота могут незначительно
+отличаться в зависимости от производительности компьютера.
+
+### 5. Дополнительная диагностика
+
+```bash
+ros2 node list
+ros2 topic list
+ros2 topic hz /camera/left/image_raw/compressed
+```
+
+Ожидаемые узлы:
+
+- /go1_camera_left
+- /go1_camera_right
+
+Видеопотоки:
+
+- /camera/left/image_raw/compressed
+- /camera/right/image_raw/compressed
+
+Для завершения тестирования нажать Ctrl+C в первом терминале.
+Контейнер будет автоматически удалён, Docker-образ сохранится.
+
+**Важно:** синтетическое тестирование подтверждает программную
+работоспособность драйвера, но не подтверждает захват кадров
+с физических камер Unitree Go1.
+
+---
+
 ## Назначение
 
 Собственный ROS 2-драйвер боковых камер робота Unitree Go1,
