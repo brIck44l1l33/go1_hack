@@ -111,6 +111,34 @@ RUN source /opt/go1/source_ros.sh \
 # Full head image
 # ==========================================
 
+# Head vision image: independent of FreeDog
+
+FROM head-realsense AS head-vision
+
+WORKDIR /opt/go1_ws
+
+COPY src/go1_interfaces/ src/go1_interfaces/
+COPY src/go1_perception/ src/go1_perception/
+COPY src/go1_aruco_detector/ src/go1_aruco_detector/
+
+COPY docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
+
+RUN bash /opt/go1/build_workspace.sh vision
+
+RUN source /opt/go1/source_ros.sh \
+    && source /opt/go1_ws/install/local_setup.bash \
+    && ros2 pkg executables go1_aruco_detector \
+    && ros2 pkg executables go1_perception
+
+COPY docker/entrypoint.sh /entrypoint.sh
+
+RUN chmod +x /entrypoint.sh /opt/go1/overlay_entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["ros2", "launch", "go1_aruco_detector", "aruco.launch.py"]
+
+# Full head image
+
 FROM head-realsense AS head
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

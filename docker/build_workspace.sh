@@ -13,6 +13,20 @@ case "${1:?Set head or camera}" in
       -DCMAKE_BUILD_TYPE=Release
     ;;
 
+  vision)
+    python3 -c 'import rclpy, launch, launch_ros'
+
+    export MAKEFLAGS="-j${BUILD_JOBS:-4}"
+    export CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS:-4}"
+
+    colcon build --merge-install \
+      --executor sequential \
+      --packages-select go1_interfaces go1_perception go1_aruco_detector \
+      --cmake-args \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_TESTING=OFF
+    ;;
+
   camera)
     python3 -c 'import launch, launch_ros'
 
