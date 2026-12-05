@@ -1,0 +1,13 @@
+go1_camera_left:
+  ros__parameters:
+    source: sdk
+    camera_name: left
+    device_node: 0
+    eye: left
+    capture_width: 1856
+    capture_height: 800
+    capture_fps: 30
+    publish_fps: 10.0
+    jpeg_quality: 85
+    verify_position: true
+    timestamp_mode: sdk

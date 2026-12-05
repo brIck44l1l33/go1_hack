@@ -1,21 +1,56 @@
 #!/usr/bin/env bash
 set -eo pipefail
+
 source /opt/go1/source_ros.sh
+
 command -v colcon
-# Python bindings must match the source-built ROS installation.
+
 case "${1:?Set head or camera}" in
   head)
     python3 -c 'import dataclasses, rclpy, robot_interface; from ucl.go1 import Go1Client'
-    colcon build --merge-install --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+    colcon build --merge-install --cmake-args \
+      -DCMAKE_BUILD_TYPE=Release
     ;;
+
   camera)
     python3 -c 'import launch, launch_ros'
+
     test -d /opt/UnitreecameraSDK/include
     test -d /opt/UnitreecameraSDK/lib
     test "$(/opt/opencv-4.1.1/bin/opencv_version)" = '4.1.1'
-    colcon build --packages-select go1_cameras --merge-install --cmake-args \
-      -DCMAKE_BUILD_TYPE=Release -DGO1_CAMERA_CHECK_OPENCV=ON \
-      -DOpenCV_DIR=/opt/opencv-4.1.1/lib/cmake/opencv4
+
+    link_args=()
+
+    # Temporary DRM workaround for building without Jetson runtime.
+    if [[ ! -s /usr/lib/aarch64-linux-gnu/libdrm.so.2 ]]; then
+      echo "Using temporary libdrm fallback for build"
+
+      test -s /usr/lib/aarch64-linux-gnu/libdrm.so.2.4.0
+
+      drm_fix=$(mktemp -d)
+      trap 'rm -rf -- "$drm_fix"' EXIT
+
+      ln -s /usr/lib/aarch64-linux-gnu/libdrm.so.2.4.0 \
+        "$drm_fix/libdrm.so.2"
+
+      ln -s libdrm.so.2 "$drm_fix/libdrm.so"
+
+      export LD_LIBRARY_PATH="$drm_fix${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+      link_args+=("-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath-link,$drm_fix")
+    fi
+
+    colcon build --packages-select go1_cameras \
+      --merge-install --cmake-args \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DGO1_CAMERA_CHECK_OPENCV=ON \
+      -DOpenCV_DIR=/opt/opencv-4.1.1/lib/cmake/opencv4 \
+      "${link_args[@]}"
     ;;
-  *) echo 'Unknown image role' >&2; exit 2 ;;
+
+  *)
+    echo 'Unknown image role' >&2
+    exit 2
+    ;;
 esac

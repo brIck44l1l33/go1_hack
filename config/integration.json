@@ -7,7 +7,7 @@
   "freedog_sdk_url": "https://github.com/Urika000/free-dog-unitree-safety",
   "freedog_sdk_commit": "b91bb9d87c0e7d1e00c0c14c43b301fe324ca619",
   "camera_sdk_url": "https://github.com/unitreerobotics/UnitreecameraSDK",
-  "camera_sdk_commit": "UNSET",
+  "camera_sdk_commit": "ecd2058ba3f033af11c2d2a0306b44cc8d819332",
   "team_ros_domain_id": "UNSET",
   "aruco_dictionary": "UNSET",
   "lidar_model": "UNSET",
