@@ -10,7 +10,7 @@ FROM ${BASE_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG ROS_DISTRO=humble
-ARG ORT_VERSION=1.17.3
+ARG ORT_VERSION=1.22.0
 ARG FDS_RELEASE=https://github.com/Urika000/free-dog-unitree-safety/releases/download/v0.1.0-beta.3
 
 USER root
@@ -27,14 +27,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-${ROS_DISTRO}-rclpy ros-${ROS_DISTRO}-rcl-interfaces python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
-# ONNX Runtime C++ (готовый релиз Microsoft под архитектуру образа).
-RUN case "$(uname -m)" in aarch64) ort=aarch64 ;; x86_64) ort=x64 ;; *) exit 1 ;; esac \
-    && curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-${ort}-${ORT_VERSION}.tgz" \
-       | tar -xz -C /opt \
-    && mv "/opt/onnxruntime-linux-${ort}-${ORT_VERSION}" /opt/onnxruntime \
-    && echo /opt/onnxruntime/lib > /etc/ld.so.conf.d/onnxruntime.conf && ldconfig
-
-# Форк FreeDog с Unitree Safety: wheel под CPython 3.10 и архитектуру образа.
+# ONNX Runtime C++. Готовых архивов Microsoft под linux-aarch64 на GitHub нет (404), поэтому:
+# библиотека - из официального wheel onnxruntime с PyPI (в нём есть libonnxruntime.so с C API),
+# заголовки C/C++ API той же версии - из репозитория (docker/onnxruntime-1.22.0, MIT).
+COPY docker/onnxruntime-${ORT_VERSION}/include /opt/onnxruntime/include
+RUN mkdir -p /tmp/ort /opt/onnxruntime/lib \
+    && pip3 download --no-deps --only-binary=:all: -d /tmp/ort "onnxruntime==${ORT_VERSION}" \
+    && python3 -c "import glob, zipfile; z = zipfile.ZipFile(glob.glob('/tmp/ort/*.whl')[0]); \
+[open('/opt/onnxruntime/lib/' + n.rsplit('/', 1)[1], 'wb').write(z.read(n)) for n in z.namelist() \
+ if n.startswith('onnxruntime/capi/libonnxruntime')]" \
+    && cd /opt/onnxruntime/lib \
+    && ln -sf "libonnxruntime.so.${ORT_VERSION}" libonnxruntime.so.1 \
+    && ln -sf libonnxruntime.so.1 libonnxruntime.so \
+    && rm -rf /tmp/ort \
+    && echo /opt/onnxruntime/lib > /etc/ld.so.conf.d/onnxruntime.conf && ldconfig \
+    && test -f /opt/onnxruntime/include/onnxruntime_cxx_api.h && ls -l /opt/onnxruntime/lib
 RUN pip3 install --no-cache-dir \
         "${FDS_RELEASE}/free_dog_unitree_safety-0.1.0b3-cp310-cp310-linux_$(uname -m).whl" \
     && python3 -c 'import robot_interface; from ucl.go1 import Go1Client'

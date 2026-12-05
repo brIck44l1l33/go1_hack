@@ -2,7 +2,7 @@
 
 Всё делается на полу: собака страхуется тросом.
 
-Схема: ноутбук → SSH → Jetson собаки → контейнер `go1_control`. В контейнере работают:
+Схема: ноутбук → VLAN команды → SSH → Jetson `dog_hat` → контейнер `go1_control`. В контейнере работают:
 
 - **узел `go1_control`** (C++, 200 Гц): RL-политика → форк FreeDog → MCU собаки;
 - **`go1 check`**: проверка датчиков и связи, собака не двигается;
@@ -25,6 +25,32 @@
 `config/go1_control.yaml` `remote_start_buttons: ["none"]`. L2+B не отключайте.
 Стики пульта узел игнорирует: скорости задаются только с ноутбука.
 
+## Где это работает (по схеме организаторов)
+
+- Узел и обе программы работают на **Jetson Nano `dog_hat`** (головной, добавлен организаторами).
+  Через HUB он видит MCU робота (192.168.123.10), через VLAN команды — ваши ноутбуки,
+  локальный сервер и интернет. Raspberry Pi, Wi-Fi `Go1_***` и штатные Jetson (.14, .15) не нужны.
+- SSH к `dog_hat` — по его адресу в VLAN команды. `local_ip` — это **другой** адрес того же Jetson,
+  в сети робота 192.168.123.x. Оба видны в `ip -br -4 addr`.
+- **Одновременно команды получает либо `go1_control` (RL, низкий уровень), либо Highlevel_driver.**
+  Перед запуском `go1_control` остановите контейнер Highlevel_driver и всё, что публикует `/cmd_vel`
+  (Nav2 и т. п.).
+- Политика маленькая (MLP), инференс на CPU занимает доли миллисекунды. GPU для неё не нужен:
+  образ собран на обычном arm64 Ubuntu 22.04 + Humble (`ros2-base-humble-arm64`).
+
+### Время (NTP) — до сборки и запуска
+
+На Go1 часто сбивается системное время. Тогда `docker pull`, `apt` и `pip` падают на проверке
+сертификатов, а у ROS-сообщений неверные метки времени. На `dog_hat` один раз настройте Chrony
+по методичке организаторов: `server 192.168.88.50 iburst`, остальные `pool`/`server`
+закомментировать. Перед работой проверьте:
+```bash
+chronyc sources -n          # должна быть строка  ^* 192.168.88.50
+timedatectl                 # System clock synchronized: yes
+```
+Если нужно, выполните `sudo chronyc makestep`, но **до** запуска контейнера `go1_control`:
+скачок времени во время работы портит метки времени.
+
 ## 0. Куда что положить и как собрать образ
 
 В репозитории hack_sol:
@@ -34,13 +60,26 @@
 | `src/go1_control/` | пакет целиком (заменить папку): узел, модели, `scripts/go1_teleop.py`, `scripts/go1_sensor_check.py`, `tools/` |
 | `docker/Dockerfile.go1_control` | образ: ROS 2 Humble, ONNX Runtime, форк, пакет, команда `go1` |
 
-Сборка на ПК (Linux или WSL, из корня hack_sol) и отправка на собаку:
+Сборка на ПК (Linux или WSL, из корня репозитория). Базовый образ быстрее брать из локального
+registry хакатона: добавьте `--build-arg BASE_IMAGE=registry.lab.home.arpa/base_images/ros2-base-humble-arm64:v1.0.1`.
 ```bash
 docker buildx build --platform linux/arm64 -f docker/Dockerfile.go1_control -t go1_control:task1 --load .
-docker save go1_control:task1 | gzip | ssh <user>@<адрес Jetson> 'gunzip | docker load'
 ```
 
-Узнайте адрес Jetson в сети робота (192.168.123.x): на собаке выполните `ip -br -4 addr`.
+Доставка на собаку. **Вариант А — через локальный registry (Harbor)**, если у команды есть в нём
+проект:
+```bash
+docker tag go1_control:task1 registry.lab.home.arpa/<проект>/go1-control:task1
+docker login registry.lab.home.arpa && docker push registry.lab.home.arpa/<проект>/go1-control:task1
+ssh <user>@<dog_hat> 'docker pull registry.lab.home.arpa/<проект>/go1-control:task1 \
+    && docker tag registry.lab.home.arpa/<проект>/go1-control:task1 go1_control:task1'
+```
+**Вариант Б — напрямую по SSH:**
+```bash
+docker save go1_control:task1 | gzip | ssh <user>@<dog_hat> 'gunzip | docker load'
+```
+
+Узнайте адрес `dog_hat` в сети робота (192.168.123.x): на собаке выполните `ip -br -4 addr`.
 Ниже он обозначен как `<IP>`, он нужен для `local_ip`.
 
 > На собаке не должно быть других узлов, публикующих `/cmd_vel` (например, Nav2 из задания 2)
