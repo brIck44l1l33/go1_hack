@@ -40,7 +40,7 @@ coverage.xml
 *.bag
 *.pt
 *.pth
-*.onnx
+# *.onnx
 *.engine
 *.npy
 *.npz
