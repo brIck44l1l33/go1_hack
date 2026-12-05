@@ -1,12 +1,32 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>go1_control</name><version>0.1.0</version>
-  <description>Go1 onsite team architecture scaffold: go1_control</description>
-  <maintainer email="team@example.invalid">Go1 Team (replace contact)</maintainer>
-  <license>LicenseRef-Pending-Team-Decision</license>
-  <buildtool_depend>ament_python</buildtool_depend>
-  <exec_depend>rcl_interfaces</exec_depend>
+  <name>go1_control</name>
+  <version>0.1.0</version>
+  <description>C++ RL locomotion controller for the real Unitree Go1 Pro via free-dog-unitree-safety</description>
+  <maintainer email="team@example.com">Hack Go1 Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>yaml-cpp</depend>
+  <build_depend>pybind11-dev</build_depend>
+  <depend>python3-dev</depend>
+  <!-- ONNX Runtime C++ и wheel free-dog-unitree-safety ставятся в Dockerfile, см. README. -->
+
+  <exec_depend>launch</exec_depend>
   <exec_depend>rclpy</exec_depend>
-  <exec_depend>geometry_msgs</exec_depend>
-  <export><build_type>ament_python</build_type></export>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
 </package>
