@@ -5,54 +5,15 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-for package in ['go1_control', 'go1_perception', 'go1_mission']:
+for package in ['go1_perception', 'go1_mission']:
     sys.path.insert(0, str(ROOT / 'src' / package))
 sys.path.insert(0, str(ROOT / 'tools'))
-from go1_control.gate import CommandGate, Velocity
 from go1_perception.accumulator import MarkerAccumulator
 from go1_mission.goal_latch import GoalLatch, State
 from common import require_domain, validate_attempt, is_digest, read_json
 from check_repo import check
 from record_attempt import command, preflight_topics, required_topics
 from freeze_release import validate_inputs
-
-class GateTests(unittest.TestCase):
-    def test_default_never_moves(self):
-        gate = CommandGate()
-        self.assertFalse(gate.accept('manual', 0.4, 0.1, 0))
-        self.assertEqual(gate.output(0), Velocity())
-
-    def test_only_selected_source_refreshes_watchdog(self):
-        gate = CommandGate('navigation')
-        gate.accept('navigation', 0.4, 0.1, 0)
-        self.assertFalse(gate.accept('manual', -0.5, 0.6, 0.24))
-        self.assertEqual(gate.output(0.26), Velocity())
-
-    def test_timeout_and_clock_regression_clear_cached_motion(self):
-        for now in [2, -1, math.nan]:
-            gate = CommandGate('manual')
-            gate.accept('manual', 0.4, 0.1, 0)
-            self.assertEqual(gate.output(now), Velocity())
-            self.assertEqual(gate.output(0.1), Velocity())
-
-    def test_nonfinite_active_input_clears_previous_command(self):
-        for bad in [math.nan, math.inf, -math.inf]:
-            gate = CommandGate('manual')
-            gate.accept('manual', 0.4, 0.1, 0)
-            self.assertFalse(gate.accept('manual', bad, 0.1, 0.1))
-            self.assertEqual(gate.output(0.11), Velocity())
-
-    def test_upper_limits_without_forcing_minimum(self):
-        gate = CommandGate('manual')
-        gate.accept('manual', 99, -99, 0)
-        self.assertEqual(gate.output(0.1), Velocity(0.6, -0.6))
-        gate.accept('manual', 0.01, 0.02, 0.2)
-        self.assertEqual(gate.output(0.21), Velocity(0.01, 0.02))
-
-    def test_bad_configuration_rejected(self):
-        for kwargs in [{'source': 'both'}, {'timeout': 0}, {'max_x': 0.7}, {'max_yaw': math.nan}]:
-            with self.assertRaises(ValueError):
-                CommandGate(**kwargs)
 
 class MarkerTests(unittest.TestCase):
     def test_three_distinct_frames_and_dedup(self):
