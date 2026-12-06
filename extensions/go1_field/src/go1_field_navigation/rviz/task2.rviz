@@ -1,0 +1,150 @@
+# RViz задания 2 (ноутбук). Карта, локализация (AMCL), карты стоимости, маршрут, видеопотоки,
+# точки обследования. Цель задаётся ТОЛЬКО инструментом «2D Goal Pose» (топик /mission/final_goal):
+# её берёт mission_runner. Кнопки панели «Navigation 2» для зачёта не используйте — они шлют цель
+# прямо в Nav2 в обход обхода стен.
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+- Class: rviz_common/Views
+  Name: Views
+- Class: nav2_rviz_plugins/Navigation 2
+  Name: Navigation 2
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Background Color: 35; 35; 35
+    Fixed Frame: map
+    Frame Rate: 15
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid
+    Enabled: true
+    Plane: XY
+    Cell Size: 1
+  - Class: rviz_default_plugins/Map
+    Name: Map
+    Enabled: true
+    Topic:
+      Value: /map
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+    Alpha: 0.8
+    Color Scheme: map
+  - Class: rviz_default_plugins/Map
+    Name: Global costmap
+    Enabled: true
+    Topic:
+      Value: /global_costmap/costmap
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+    Alpha: 0.4
+    Color Scheme: costmap
+  - Class: rviz_default_plugins/Map
+    Name: Local costmap
+    Enabled: true
+    Topic:
+      Value: /local_costmap/costmap
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+    Alpha: 0.5
+    Color Scheme: costmap
+  - Class: rviz_default_plugins/LaserScan
+    Name: Lidar
+    Enabled: true
+    Topic:
+      Value: /mapping/scan
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Size (m): 0.03
+    Style: Points
+    Color Transformer: FlatColor
+    Color: 255; 255; 0
+  - Class: rviz_default_plugins/TF
+    Name: TF
+    Enabled: true
+    Show Names: true
+    Marker Scale: 0.4
+  - Class: nav2_rviz_plugins/ParticleCloud
+    Name: AMCL particles
+    Enabled: true
+    Topic:
+      Value: /particle_cloud
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+  - Class: rviz_default_plugins/PoseWithCovariance
+    Name: AMCL pose
+    Enabled: true
+    Topic:
+      Value: /amcl_pose
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+  - Class: rviz_default_plugins/Polygon
+    Name: Go1 footprint
+    Enabled: true
+    Topic:
+      Value: /local_costmap/published_footprint
+    Color: 0; 255; 0
+  - Class: rviz_default_plugins/Path
+    Name: Global plan
+    Enabled: true
+    Topic:
+      Value: /plan
+    Color: 0; 170; 255
+  - Class: rviz_default_plugins/Path
+    Name: Local plan
+    Enabled: true
+    Topic:
+      Value: /local_plan
+    Color: 255; 85; 0
+  - Class: rviz_default_plugins/PoseArray
+    Name: Survey waypoints
+    Enabled: true
+    Topic:
+      Value: /mission/waypoints
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+    Shape: Arrow (3D)
+    Color: 255; 0; 255
+  - Class: rviz_default_plugins/Image
+    Name: Front (RealSense)
+    Enabled: true
+    Topic:
+      Value: /camera/front/image_raw/compressed
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+  - Class: rviz_default_plugins/Image
+    Name: Left camera
+    Enabled: true
+    Topic:
+      Value: /camera/left/image_raw/compressed
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+  - Class: rviz_default_plugins/Image
+    Name: Right camera
+    Enabled: true
+    Topic:
+      Value: /camera/right/image_raw/compressed
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Top view
+      Scale: 60
+      Target Frame: map
+  Tools:
+  - Class: rviz_default_plugins/Interact
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  - Class: rviz_default_plugins/SetInitialPose
+    Topic:
+      Value: /initialpose
+  - Class: rviz_default_plugins/SetGoal
+    Topic:
+      Value: /mission/final_goal
+  - Class: rviz_default_plugins/SetGoal
+    Topic:
+      Value: /mission/waypoint
+Window Geometry:
+  Width: 1600
+  Height: 950

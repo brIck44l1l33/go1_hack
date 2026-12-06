@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Запись зачётной попытки задания 2 (ТЗ п. 6). Запускать ДО подачи цели, остановить Ctrl+C после остановки робота.
+#   record_attempt /bags            -> /bags/attempt_YYYYmmdd_HHMMSS
+set -eo pipefail
+# docker exec не проходит через entrypoint: окружение ROS подключаем сами.
+if ! command -v ros2 >/dev/null 2>&1 || [ -z "${AMENT_PREFIX_PATH:-}" ]; then
+  source /opt/ros/humble/setup.bash
+  for ws in /opt/field/install/setup.bash /opt/viewer/install/setup.bash; do
+    [ -f "$ws" ] && source "$ws"
+  done
+fi
+: "${ROS_DOMAIN_ID:?Set ROS_DOMAIN_ID}"
+out_root="${1:-/bags}"
+mkdir -p "$out_root"
+name="$out_root/attempt_$(date +%Y%m%d_%H%M%S)"
+topics=(
+  # движение: /cmd_vel — команды Nav2 нашей походке; /teleop/cmd_vel — «пульс» оператора; применённая команда
+  /cmd_vel /teleop/cmd_vel /go1_control/cmd_applied /go1_control/phase
+  # TF и одометрия, локализация
+  /tf /tf_static /odom /amcl_pose /initialpose
+  # карта, лидар, карты стоимости, маршрут
+  /map /scan /mapping/scan /global_costmap/costmap /global_costmap/costmap_updates
+  /local_costmap/costmap /local_costmap/costmap_updates /plan /local_plan
+  # сжатые видеопотоки: боковые (корпусные Jetson) и передняя RealSense
+  /camera/left/image_raw/compressed /camera/right/image_raw/compressed /camera/front/image_raw/compressed
+  # ArUco и миссия
+  /perception/aruco/detections /perception/aruco/unique_ids
+  /mission/final_goal /mission/status /mission/waypoints
+)
+echo "Запись в $name (Ctrl+C — стоп)"
+exec ros2 bag record -o "$name" "${topics[@]}"

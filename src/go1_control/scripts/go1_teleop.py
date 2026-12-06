@@ -3,13 +3,17 @@
 
 Запускается НА СОБАКЕ (в контейнере/окружении, где работает go1_control), из SSH-сессии:
     ros2 run go1_control go1_teleop.py
-Публикует /cmd_vel 20 Гц, вызывает /go1_control/start и /go1_control/stop.
+Публикует /teleop/cmd_vel 20 Гц (--topic), вызывает /go1_control/start и /go1_control/stop.
+/cmd_vel занят Nav2: в режиме n узел берёт скорости оттуда.
 
 Режимы (команда отправляется, пока режим активен; значения можно менять на ходу):
   1  ПРЯМАЯ   vx              (wz = 0; при включённом удержании курса узел держит курс)
   2  РАЗВОРОТ wz              (vx = 0)
   3  ДУГА     vx + wz         (радиус R = vx / wz показан на экране)
   Пробел / 0  СТОЯТЬ          (команда 0, политика работает, собака стоит на месте)
+  n  НАВИГАЦИЯ  скорости даёт Nav2 (/cmd_vel, nav_cmd_topic узла). Телеуправление шлёт нули как
+     «пульс оператора»: обрыв SSH или выход -> узел через 0.5 с ставит 0. Любая другая
+     клавиша режима (1/2/3/пробел/x) сразу возвращает управление оператору.
 
 Клавиши:
   t        подъём: встать и включить политику (~/start)
@@ -53,7 +57,8 @@ from sensor_msgs.msg import Imu
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
-MODES = {'stop': 'СТОЯТЬ', 'straight': 'ПРЯМАЯ', 'turn': 'РАЗВОРОТ', 'arc': 'ДУГА'}
+MODES = {'stop': 'СТОЯТЬ', 'straight': 'ПРЯМАЯ', 'turn': 'РАЗВОРОТ', 'arc': 'ДУГА',
+         'nav': 'НАВИГАЦИЯ'}
 B, R, G, Y, C, E = '\033[1m', '\033[31m', '\033[32m', '\033[33m', '\033[36m', '\033[0m'
 
 
@@ -67,7 +72,7 @@ class Teleop(Node):
         super().__init__('go1_teleop')
         ns = a.node
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
+        self.pub = self.create_publisher(Twist, a.topic, 10)
         self.create_subscription(String, f'{ns}/phase', self.on_phase, latched)
         self.create_subscription(String, f'{ns}/stats', self.on_stats, 10)
         self.create_subscription(Twist, f'{ns}/cmd_applied', self.on_applied, 10)
@@ -140,6 +145,8 @@ def approach(cur, goal, step):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument('--node', default='/go1_control')
+    ap.add_argument('--topic', default='/teleop/cmd_vel',
+                    help='куда публиковать скорости (teleop_cmd_topic узла)')
     ap.add_argument('--vx', type=float, default=0.35, help='начальная vx прямой и дуги, м/с')
     ap.add_argument('--wz', type=float, default=0.5, help='начальная wz разворота, рад/с (+ влево)')
     ap.add_argument('--radius', type=float, default=3.5, help='начальный радиус дуги, м (+ влево)')
@@ -192,6 +199,12 @@ def main():
     def set_mode(m):
         nonlocal mode, mode_t
         if m != mode:
+            if m == 'nav' or mode == 'nav':
+                ok = node.set_bool('nav_enabled', m == 'nav')
+                if not ok:
+                    note(f'{R}узел недоступен: навигация не переключена{E}')
+                    if m == 'nav':
+                        return
             mode, mode_t = m, time.monotonic()
             with node.lock:
                 node.turned = 0.0
@@ -230,6 +243,8 @@ def main():
                     set_mode('turn')
                 elif k == '3':
                     set_mode('arc')
+                elif k == 'n':
+                    set_mode('nav')
                 elif k == 'h':
                     yaw_hold = not node.stats.get('yaw_hold', yaw_hold)
                     ok = node.set_bool('yaw_hold.enabled', yaw_hold)
@@ -242,7 +257,7 @@ def main():
                 elif k == 'r':
                     with node.lock:
                         node.turned = 0.0
-                elif k in 'wsad' and mode != 'stop':
+                elif k in 'wsad' and mode not in ('stop', 'nav'):
                     v, w = sp[mode]
                     if k in 'ws' and mode != 'turn':
                         v = clamp_v(v + (step if k == 'w' else -step))
@@ -280,7 +295,7 @@ def main():
                         note(f'{Y}не понял: {" ".join(line)} (пример :vx 0.35){E}')
 
             # ---- команда с ограничением ускорения
-            gv, gw = (0.0, 0.0) if mode == 'stop' else sp[mode]
+            gv, gw = (0.0, 0.0) if mode in ('stop', 'nav') else sp[mode]
             out_v = approach(out_v, gv, a.acc_v * period)
             out_w = approach(out_w, gw, a.acc_w * period)
             node.send(out_v, out_w)
@@ -311,8 +326,12 @@ def main():
                 f'   телеметрия {age * 1e3:5.0f} мс' + (f'  {R}НЕТ ТЕЛЕМЕТРИИ{E}' if age > 0.5 else '')
                 + (f'  {R}POWERPROTECT{E}' if st.get('tripped') else ''),
                 '',
-                f'  t встать | 1 2 3 режим | пробел стоять | x ЛЕЧЬ | w/s vx | a/d wz | [ ] trim | : ввод | h курс | q выход',
+                f'  t встать | 1 2 3 режим | n Nav2 | пробел стоять | x ЛЕЧЬ | w/s vx | a/d wz | [ ] trim | : ввод | h курс | q выход',
             ]
+            if mode == 'nav':
+                lines.append(f'  {C}НАВИГАЦИЯ: скорости от Nav2, оператор - пульс 20 Гц. '
+                             f'Любая клавиша режима - взять управление{E}'
+                             + ('' if st.get('nav_enabled') else f'  {Y}(узел ещё не подтвердил){E}'))
             if mode != 'stop' and ph != 'policy':
                 lines.append(f'  {Y}фаза {ph}: команда не исполняется, сначала t{E}')
             if time.monotonic() - msg_t < 6:
@@ -336,6 +355,8 @@ def main():
             termios.tcsetattr(fd, termios.TCSADRAIN, old)
         except termios.error:
             pass
+        if mode == 'nav':
+            node.set_bool('nav_enabled', False)
         for _ in range(5):
             node.send(0.0, 0.0)
             time.sleep(0.02)

@@ -1,7 +1,7 @@
 // go1_control_node: RL-политика на реальном Go1 Pro через форк FreeDog.
 //
 // Потоки:
-//   * основной — rclcpp executor: /cmd_vel, сервисы start/stop;
+//   * основной — rclcpp executor: /teleop/cmd_vel, /cmd_vel (Nav2), сервисы start/stop;
 //   * поток управления — интерпретатор Python с форком, цикл io_rate_hz:
 //     LowState -> Controller (наблюдения, ONNX, фильтр целей) -> send_safe.
 // Всё, что касается форка и Controller, живёт только в потоке управления.
@@ -148,6 +148,19 @@ public:
         config_.observation_size), options);
 
     cmd_timeout_s_ = declare_parameter("cmd_timeout", 0.5);
+    // Два источника скоростей, оба Twist:
+    //   teleop_cmd_topic (/teleop/cmd_vel) — телеуправление оператора (ручной режим);
+    //   nav_cmd_topic    (/cmd_vel)        — Nav2 controller_server (режим навигации).
+    // nav_enabled=true: политика берёт скорости Nav2, но только пока оператор жив —
+    // телеуправление продолжает слать нули в teleop_cmd_topic («пульс»). Обрыв SSH или
+    // выход из телеуправления -> через cmd_timeout команда 0. В ручном режиме /cmd_vel
+    // (Nav2) полностью игнорируется, поэтому «пробел» в телеуправлении всегда останавливает.
+    teleop_topic_ = declare_parameter("teleop_cmd_topic", std::string("/teleop/cmd_vel"));
+    nav_topic_ = declare_parameter("nav_cmd_topic", std::string("/cmd_vel"));
+    if (teleop_topic_ == nav_topic_) {
+      throw std::invalid_argument("teleop_cmd_topic and nav_cmd_topic must differ");
+    }
+    nav_enabled_ = declare_parameter("nav_enabled", false);
     max_vx_ = static_cast<float>(declare_parameter("max_vx", 0.6));
     max_vy_ = static_cast<float>(declare_parameter("max_vy", 0.05));
     max_wz_ = static_cast<float>(declare_parameter("max_wz", 0.8));
@@ -191,6 +204,10 @@ public:
             } else {
               yaw_kp_ = static_cast<float>(v);
             }
+          } else if (p.get_name() == "nav_enabled") {
+            nav_enabled_ = p.as_bool();
+            RCLCPP_WARN(get_logger(), "command source: %s",
+              nav_enabled_.load() ? ("navigation " + nav_topic_).c_str() : ("teleop " + teleop_topic_).c_str());
           } else if (p.get_name() == "wz_trim") {
             const double v = p.as_double();
             if (!std::isfinite(v) || std::abs(v) > 0.2) {
@@ -205,11 +222,18 @@ public:
       });
 
     cmd_sub_ = create_subscription<geometry_msgs::msg::Twist>(
-      "cmd_vel", 10, [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) {
+      teleop_topic_, 10, [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) {
         std::lock_guard<std::mutex> lock(cmd_mutex_);
         cmd_ = {static_cast<float>(msg->linear.x), static_cast<float>(msg->linear.y),
           static_cast<float>(msg->angular.z)};
         cmd_stamp_ = monotonic_now();
+      });
+    nav_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+      nav_topic_, 10, [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) {
+        std::lock_guard<std::mutex> lock(cmd_mutex_);
+        nav_cmd_ = {static_cast<float>(msg->linear.x), static_cast<float>(msg->linear.y),
+          static_cast<float>(msg->angular.z)};
+        nav_stamp_ = monotonic_now();
       });
     start_srv_ = create_service<std_srvs::srv::Trigger>(
       "~/start", [this](std_srvs::srv::Trigger::Request::ConstSharedPtr,
@@ -282,7 +306,12 @@ private:
       cmd = {dz(r.ly) * max_vx_, -dz(r.lx) * max_vy_, -dz(r.rx) * max_wz_};
     } else {
       std::lock_guard<std::mutex> lock(cmd_mutex_);
-      if (cmd_stamp_ > 0 && now - cmd_stamp_ <= cmd_timeout_s_) {
+      const bool operator_alive = cmd_stamp_ > 0 && now - cmd_stamp_ <= cmd_timeout_s_;
+      if (nav_enabled_) {
+        if (operator_alive && nav_stamp_ > 0 && now - nav_stamp_ <= cmd_timeout_s_) {
+          cmd = nav_cmd_;
+        }
+      } else if (operator_alive) {
         cmd = cmd_;
       }
     }
@@ -291,7 +320,8 @@ private:
     // Стабилизация курса (разрешена ТЗ): при нулевой угловой команде держим yaw,
     // зафиксированный в момент начала движения, по рысканью IMU.
     const bool moving = std::abs(cmd[0]) > 0.02F || std::abs(cmd[1]) > 0.02F;
-    const bool hold = yaw_hold_ && moving && std::abs(cmd[2]) < 1e-3F;
+    // Под навигацией курс держит сам Nav2 (по лидару): своё удержание не вмешивается.
+    const bool hold = yaw_hold_ && !nav_enabled_ && moving && std::abs(cmd[2]) < 1e-3F;
     if (hold) {
       if (!yaw_locked_) {
         yaw_ref_ = state.rpy[2];
@@ -549,6 +579,7 @@ private:
           ", \"yaw_hold\": " + (yaw_hold_.load() ? "true" : "false") +
           ", \"wz_trim\": " + std::to_string(wz_trim_.load()) +
           ", \"yaw_kp\": " + std::to_string(yaw_kp_.load()) +
+          ", \"nav_enabled\": " + (nav_enabled_.load() ? "true" : "false") +
           ", \"tripped\": " + (tripped ? "true" : "false") +
           ", \"sent\": " + std::to_string(sends) + ", \"rejects\": " + std::to_string(rejects) +
           ", \"last_reject\": \"" + last_reject + "\"" +
@@ -619,6 +650,10 @@ private:
   std::mutex cmd_mutex_;
   Vec3 cmd_{};
   double cmd_stamp_ = -1;
+  Vec3 nav_cmd_{};
+  double nav_stamp_ = -1;
+  std::string nav_topic_, teleop_topic_;
+  std::atomic<bool> nav_enabled_{false};
   std::atomic<bool> start_requested_{false};
   std::atomic<bool> stop_requested_{false};
   std::atomic<bool> running_{false};
@@ -630,7 +665,7 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr phase_pub_, stats_pub_;
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_applied_pub_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
-  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_sub_, nav_sub_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr start_srv_, stop_srv_;
 };
 

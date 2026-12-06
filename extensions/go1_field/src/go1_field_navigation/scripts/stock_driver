@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from go1_driver.stock_navigation import main
+main()

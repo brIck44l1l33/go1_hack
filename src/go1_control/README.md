@@ -9,7 +9,8 @@
 
 ```text
                        go1_control_node (один процесс)
- /cmd_vel ──► ┌─────────────────────────────────────────────────────────┐
+ /teleop/cmd_vel, /cmd_vel (Nav2) ──►
+              ┌─────────────────────────────────────────────────────────┐
  ~/start  ──► │ поток управления, io_rate_hz (200 Гц)                    │
  ~/stop   ──► │  LowState ◄── Go1Client.read_telemetry()  ┐             │
  пульт    ──► │  Controller: подъём → политика 50 Гц → демпфирование    │ встроенный
@@ -54,8 +55,11 @@ CPython и вызывает `Go1Client` напрямую, без отдельн�
 | `stand_kp`, `stand_kd` | 60, 2 (в yaml) | коэффициенты на подъёме. Под весом цель сустава поджимается к пределу момента (`clamp`), а не отбрасывается целиком, как у политики |
 | `damp_kd` | [2, 2, 2] | демпфирование при остановке |
 | `stand_duration`, `settle_duration` | 3.0, 1.0 с | подъём и выдержка |
-| `command_source` | topic | `topic` — `/cmd_vel`; `remote` — стики пульта (левый: vx/vy, правый X: wz) |
-| `cmd_timeout` | 0.5 с | нет `/cmd_vel` дольше — команда 0 (стоять) |
+| `command_source` | topic | `topic` — топики ниже; `remote` — стики пульта (левый: vx/vy, правый X: wz) |
+| `teleop_cmd_topic` | /teleop/cmd_vel | телеуправление (ручной режим) и «пульс» оператора в режиме навигации |
+| `nav_cmd_topic` | /cmd_vel | скорости Nav2; берутся только при `nav_enabled=true` и живом «пульсе» |
+| `nav_enabled` | false | меняется на ходу (клавиша `n` телеуправления) |
+| `cmd_timeout` | 0.5 с | нет `/teleop/cmd_vel` (и в навигации `/cmd_vel`) дольше — команда 0 (стоять) |
 | `max_vx`, `max_vy`, `max_wz` | 0.6, 0.05, 0.8 | ограничение команд (поверх диапазонов из deploy.yaml) |
 | `yaw_hold.enabled`, `.kp`, `.max_wz` | false, 1.5, 0.3 | удержание курса по IMU при `wz=0` — для коридора в задании 1 |
 | `remote_stop_buttons`, `remote_start_buttons` | [L2, B], [L1, A] | комбинации пульта; `["none"]` — выключить |
@@ -69,7 +73,8 @@ CPython и вызывает `Go1Client` напрямую, без отдельн�
 
 | Имя | Тип | |
 |---|---|---|
-| `/cmd_vel` | geometry_msgs/Twist | vx, vy, wz |
+| `/teleop/cmd_vel` | geometry_msgs/Twist | телеуправление: vx, vy, wz |
+| `/cmd_vel` | geometry_msgs/Twist | Nav2 (только в режиме навигации) |
 | `~/start`, `~/stop` | std_srvs/Trigger | подъём+политика / демпфирование |
 | `/joint_states` | sensor_msgs/JointState | q, dq, tauEst (порядок SDK) |
 | `/imu/data` | sensor_msgs/Imu | кватернион, гироскоп, акселерометр |
