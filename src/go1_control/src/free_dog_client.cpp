@@ -26,9 +26,76 @@ namespace
 // чтобы не гонять 12 объектов через границу C++/Python по отдельности.
 // Вся защита — внутри Go1Client.send_safe() форка, здесь ничего не обходится.
 const char * const kBridge = R"PY(
+import socket
+from time import monotonic, time
+
+import ucl.go1 as _go1
+import ucl.unitree_safety as _safety
 from ucl.go1 import Go1Client, SendResult
 from ucl.complex import motorCmd
 from ucl.unitree_safety import Rejected
+
+# ---------------------------------------------------------------------------
+# Производительность на Jetson Nano. MCU шлёт LowState 1 кГц, а Go1Client._poll()
+# разбирает (CRC + parseData на Python, ~1 мс на Cortex-A57) КАЖДЫЙ кадр, затем
+# read_telemetry() и Go1Safety.build() разбирают тот же кадр ещё раз. На Nano это
+# съедает весь процессор: такт 9 мс вместо 5, сотни overruns.
+# Исправление без изменения правил защиты:
+#   * разбор одного и того же кадра кешируется (одна запись);
+#   * _poll вычитывает очередь, но разбирает только самый новый подходящий кадр.
+#     Проверки те же: отправитель, усечение, метка ядра, свежесть, CRC/формат,
+#     монотонность tick относительно последнего принятого кадра.
+_orig_decode = _safety.decode_low_state
+_last = [None, None]
+
+def _decode_cached(packet):
+    if _last[0] is not None and (packet is _last[0] or packet == _last[0]):
+        return _last[1]
+    state = _orig_decode(packet)
+    _last[0], _last[1] = packet, state
+    return state
+
+_safety.decode_low_state = _decode_cached
+_go1.decode_low_state = _decode_cached
+
+def _poll_latest(self):
+    candidates = []
+    for _ in range(256):
+        try:
+            packet, ancillary, flags, sender = self._socket.recvmsg(
+                820, socket.CMSG_SPACE(_go1._TIMEVAL.size))
+        except BlockingIOError:
+            break
+        if sender != self._peer or flags & (socket.MSG_TRUNC | socket.MSG_CTRUNC):
+            continue
+        stamp = next((data for level, kind, data in ancillary
+                      if level == socket.SOL_SOCKET and kind == _go1._TIMESTAMP), None)
+        if stamp is None or len(stamp) != _go1._TIMEVAL.size:
+            continue
+        seconds, microseconds = _go1._TIMEVAL.unpack(stamp)
+        wall_stamp = seconds + microseconds / 1e6
+        wall_now, now = time(), monotonic()
+        if wall_stamp > wall_now:
+            continue
+        received_at = min(wall_stamp - self._clock_offset, now - (wall_now - wall_stamp))
+        if not 0 <= now - received_at <= self._state_timeout:
+            continue
+        candidates.append((packet, received_at))
+    for packet, received_at in reversed(candidates):
+        try:
+            state = _decode_cached(packet)
+        except Rejected:
+            continue
+        if self._latest is not None:
+            if not 0 < (state.tick - self._latest[2]) % (1 << 32) < (1 << 31):
+                break  # самый новый подходящий кадр не новее принятого: ждём следующий
+        self._latest = packet, received_at, state.tick
+        break
+    if self._latest is not None and monotonic() - self._latest[1] <= self._state_timeout:
+        return self._latest
+    return None
+
+Go1Client._poll = _poll_latest
 
 def open_client(local_ip, local_port, peer_ip, peer_port, state_timeout,
                 command_timeout, power_factor):
