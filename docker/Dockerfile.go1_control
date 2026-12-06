@@ -1,0 +1,70 @@
+# Образ головного Jetson с go1_control (RL-политика на реальном Go1 Pro).
+# Сборка из корня репозитория (на ноутбуке под эмуляцией или прямо на Jetson):
+#   docker build --platform linux/arm64 -f docker/Dockerfile.go1_control \
+#     -t registry.lab.home.arpa/<проект>/go1-control:$(git rev-parse --short HEAD) .
+# Запуск на собаке:
+#   docker run -d --name go1_control --net=host -e ROS_DOMAIN_ID=<...> <образ> \
+#     enable_motion:=false local_ip:=<IP головного Jetson в 192.168.123.0/24>
+ARG BASE_IMAGE=registry.cookcloud.ru/base_images/ros2-base-humble-arm64:v1.0.1
+FROM ${BASE_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG ROS_DISTRO=humble
+ARG ORT_VERSION=1.22.0
+ARG FDS_RELEASE=https://github.com/Urika000/free-dog-unitree-safety/releases/download/v0.1.0-beta.3
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake curl ca-certificates \
+        python3-pip python3-dev pybind11-dev libyaml-cpp-dev \
+        python3-colcon-common-extensions \
+        ros-${ROS_DISTRO}-ament-cmake ros-${ROS_DISTRO}-rclcpp \
+        ros-${ROS_DISTRO}-geometry-msgs ros-${ROS_DISTRO}-sensor-msgs \
+        ros-${ROS_DISTRO}-std-msgs ros-${ROS_DISTRO}-std-srvs \
+        ros-${ROS_DISTRO}-launch-ros ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+        ros-${ROS_DISTRO}-rclpy ros-${ROS_DISTRO}-rcl-interfaces python3-yaml \
+    && rm -rf /var/lib/apt/lists/*
+
+# ONNX Runtime C++. Готовых архивов Microsoft под linux-aarch64 на GitHub нет (404), поэтому:
+# библиотека - из официального wheel onnxruntime с PyPI (в нём есть libonnxruntime.so с C API),
+# заголовки C/C++ API той же версии - из репозитория (docker/onnxruntime-1.22.0, MIT).
+COPY docker/onnxruntime-${ORT_VERSION}/include /opt/onnxruntime/include
+RUN mkdir -p /tmp/ort /opt/onnxruntime/lib \
+    && pip3 download --no-deps --only-binary=:all: -d /tmp/ort "onnxruntime==${ORT_VERSION}" \
+    && python3 -c "import glob, zipfile; z = zipfile.ZipFile(glob.glob('/tmp/ort/*.whl')[0]); \
+[open('/opt/onnxruntime/lib/' + n.rsplit('/', 1)[1], 'wb').write(z.read(n)) for n in z.namelist() \
+ if n.startswith('onnxruntime/capi/libonnxruntime')]" \
+    && cd /opt/onnxruntime/lib \
+    && ln -sf "libonnxruntime.so.${ORT_VERSION}" libonnxruntime.so.1 \
+    && ln -sf libonnxruntime.so.1 libonnxruntime.so \
+    && rm -rf /tmp/ort \
+    && echo /opt/onnxruntime/lib > /etc/ld.so.conf.d/onnxruntime.conf && ldconfig \
+    && test -f /opt/onnxruntime/include/onnxruntime_cxx_api.h && ls -l /opt/onnxruntime/lib
+RUN pip3 install --no-cache-dir \
+        "${FDS_RELEASE}/free_dog_unitree_safety-0.1.0b3-cp310-cp310-linux_$(uname -m).whl" \
+    && python3 -c 'import robot_interface; from ucl.go1 import Go1Client'
+
+# go1 <команда>: запуск в окружении ROS + go1_ws, для docker exec:
+#   docker exec -it go1_control go1 check [--watch] | go1 teleop | go1 ros2 ...
+RUN printf '%s\n' '#!/bin/bash' \
+      'source /opt/ros/'"${ROS_DISTRO}"'/setup.bash && source /opt/go1_ws/install/setup.bash' \
+      'case "$1" in' \
+      '  teleop) shift; exec ros2 run go1_control go1_teleop.py "$@" ;;' \
+      '  check) shift; exec ros2 run go1_control go1_sensor_check.py "$@" ;;' \
+      '  *) exec "$@" ;;' \
+      'esac' > /usr/local/bin/go1 && chmod +x /usr/local/bin/go1
+RUN if ! id -u ros >/dev/null 2>&1; then useradd -m -s /bin/bash ros; fi \
+    && install -d -o ros /opt/go1_ws/src /tmp/ros_log
+USER ros
+COPY --chown=ros src/go1_control /opt/go1_ws/src/go1_control
+RUN source /opt/ros/${ROS_DISTRO}/setup.bash \
+    && cd /opt/go1_ws \
+    && colcon build --merge-install --packages-select go1_control \
+         --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DONNXRUNTIME_ROOT=/opt/onnxruntime \
+    && rm -rf build log
+
+ENV ROS_DISTRO=${ROS_DISTRO} RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOG_DIR=/tmp/ros_log
+ENTRYPOINT ["/bin/bash", "-c", "source /opt/ros/$ROS_DISTRO/setup.bash && source /opt/go1_ws/install/setup.bash && exec ros2 launch go1_control go1_control.launch.py \"$@\"", "--"]
+CMD []
