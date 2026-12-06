@@ -1,3 +1,8 @@
+"""Разработка: go1_control в сухом прогоне (моторам ничего не отправляется) + по желанию
+передняя камера RealSense и ArUco.
+
+Боевой запуск — отдельные контейнеры (см. TASK2.md и src/go1_control/RUNBOOK.md).
+"""
 import os
 
 from launch import LaunchDescription
@@ -5,7 +10,6 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -43,11 +47,11 @@ def generate_launch_description():
             for name, value in defaults.items()
         ],
 
-        Node(
-            package='go1_control',
-            executable='command_gate',
-            parameters=[{'source': 'disabled'}],
-            output='screen'
+        # Из main: go1_control в сухом прогоне вместо удалённого command_gate.
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution(
+                [FindPackageShare('go1_control'), 'launch', 'go1_control.launch.py'])),
+            launch_arguments={'enable_motion': 'false'}.items()
         ),
 
         IncludeLaunchDescription(
