@@ -29,5 +29,18 @@ services:
       RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
-    command: [ros2, launch, go1_cameras, camera.launch.py, 'side:=${CAMERA_SIDE:?Set left or right}']
+    command:
+      - ros2
+      - launch
+      - go1_cameras
+      - camera.launch.py
+      - 'side:=${CAMERA_SIDE:?Set left or right}'
+      - 'source:=sdk'
+      - 'device_node:=${CAMERA_DEVICE_NODE:-0}'
+      - 'eye:=${CAMERA_EYE:-left}'
+      - 'capture_fps:=${CAMERA_CAPTURE_FPS:-30}'
+      - 'publish_fps:=${CAMERA_PUBLISH_FPS:-10.0}'
+      - 'jpeg_quality:=${CAMERA_JPEG_QUALITY:-85}'
+      - 'verify_position:=${CAMERA_VERIFY_POSITION:-true}'
+      - 'timestamp_mode:=${CAMERA_TIMESTAMP_MODE:-sdk}'
     restart: 'no'

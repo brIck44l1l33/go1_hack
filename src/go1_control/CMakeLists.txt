@@ -9,6 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -95,5 +96,10 @@ if(BUILD_TESTING)
       GO1_MODELS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/models")
   endif()
 endif()
+
+ament_python_install_package(${PROJECT_NAME})
+
+install(PROGRAMS scripts/command_gate
+  DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

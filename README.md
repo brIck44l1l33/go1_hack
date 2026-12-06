@@ -188,3 +188,12 @@ git push -u origin HEAD
 ```
 
 Публикация контейнеров и выдача доступа организаторам выполняются командой перед сдачей.
+
+## Фронтальная камера RealSense
+
+[Сборка, настройка, запуск и результаты тестирования RealSense D435](docs/realsense.md).
+
+## ArUco
+
+- [Детектор ArUco](src/go1_aruco_detector/README.md)
+- [Результаты интеграционных испытаний](docs/aruco-validation.md)

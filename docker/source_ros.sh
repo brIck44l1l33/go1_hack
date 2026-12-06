@@ -12,3 +12,14 @@ fi
 if [[ -d /opt/go1-sdk/python ]]; then
     export PYTHONPATH="/opt/go1-sdk/python${PYTHONPATH:+:$PYTHONPATH}"
 fi
+
+# RealSense SDK and ROS 2 overlay.
+if [[ -d /opt/librealsense/lib ]]; then
+    export LD_LIBRARY_PATH="/opt/librealsense/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export CMAKE_PREFIX_PATH="/opt/librealsense${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+    export PATH="/opt/librealsense/bin:$PATH"
+fi
+
+if [[ -f /opt/realsense_ws/install/local_setup.bash ]]; then
+    source /opt/realsense_ws/install/local_setup.bash
+fi
