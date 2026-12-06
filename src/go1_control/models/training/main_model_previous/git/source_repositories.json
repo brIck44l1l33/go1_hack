@@ -1,0 +1,21 @@
+{
+  "training_repository": "https://github.com/pavelmino44/unitree-go2-rl",
+  "training_branch": "go1_modifications",
+  "unitree_rl_lab_repository": "https://github.com/pavelmino44/unitree_rl_lab",
+  "training_time_superproject_commit": null,
+  "training_time_unitree_rl_lab_commit": null,
+  "training_time_git_status_file": "unitree_rl_lab.diff",
+  "training_time_git_status": "On branch go1_modifications; nothing to commit, working tree clean",
+  "historical_source_match": {
+    "unitree_rl_lab_commit": "a66dcef3ec76bfd61dedab8236e8b4f4971d457d",
+    "commit_time": "2026-12-05T12:24:56+03:00",
+    "task_config_path": "source/unitree_rl_lab/unitree_rl_lab/tasks/locomotion/robots/go1/velocity_env_cfg_real.py",
+    "task_config_sha256": "ed746a940832017661e0daad29bb5b381a26314b6984a3d530f1e78b73e35bf9",
+    "task_config_matches_supplied_training_snapshot": true,
+    "not_a_record_of_training_time_HEAD": true
+  },
+  "notes": [
+    "Author identifies this as the previous base run on an earlier go1_modifications commit.",
+    "The saved git report has no HEAD SHA; an identical file in Git history is not proof of full training-time HEAD."
+  ]
+}

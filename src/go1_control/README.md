@@ -29,6 +29,120 @@ CPython и вызывает `Go1Client` напрямую, без отдельн�
 > Одновременно с этим узлом **нельзя** запускать драйвер штатной походки (highlevel):
 > команды идут либо в одну, либо в другую ноду.
 
+## Подтверждение самостоятельного обучения
+
+Приложена цепочка самостоятельного обучения команды в **IsaacLab / RSL-RL (PPO)**:
+базовая Kp40 с нуля, затем её дообучение под задание 1. Репозиторий обучения:
+[pavelmino44/unitree-go2-rl, ветка go1_modifications](https://github.com/pavelmino44/unitree-go2-rl/tree/go1_modifications),
+учебный код — подмодуль `unitree_rl_lab` той же ветки.
+
+Материалы находятся в **[models/training](models/training/README.md)**.
+Исходные конфиги, Git-отчёты, TensorBoard, checkpoints и TorchScript перенесены
+из предоставленных автором архивов без изменения содержимого.
+
+| Этап | Задача и настройки | Полный журнал | Выбранный checkpoint | Экспорт в контроллере |
+| --- | --- | --- | --- | --- |
+| [Базовое обучение Kp40](models/training/main_model_previous/README.md) | `Unitree-Go1-Real-Flat-Kp40`, **`resume=false`** | Итерации **0–1137**, 46 scalar-тегов × 1138 точек | [model_1000.pt](models/training/main_model_previous/checkpoints/model_1000.pt), внутри `iter=1000` | [models/kp40/policy.onnx](models/kp40/policy.onnx) |
+| [Дообучение Kp40-Task1](models/training/main_model/README.md) | `Unitree-Go1-Real-Flat-Kp40-Task1`, **`resume=true`, `load_checkpoint=model_1000.pt`** | Итерации **1000–1501**, 47 scalar-тегов × 502 точки | [model_1500.pt](models/training/main_model/checkpoints/model_1500.pt), внутри `iter=1500` | Основная [models/policy.onnx](models/policy.onnx) |
+
+Базовый запуск продолжался после итерации 1000, но для дообучения выбран именно
+`model_1000.pt`, а не последний шаг 1137. Происхождение базового запуска подтверждено
+автором; связь с дообучением дополнительно отражена в сохранённых параметрах resume.
+Пути этапов, checksums и связь checkpoint зафиксированы в
+[training_chain.json](models/training/training_chain.json).
+
+### Исходные доказательства
+
+| Доказательство | Базовая Kp40 | Дообученная Kp40-Task1 |
+| --- | --- | --- |
+| Окружение: робот, физика, награды, команды и рандомизации | [env.yaml](models/training/main_model_previous/params/env.yaml) | [env.yaml](models/training/main_model/params/env.yaml) |
+| PPO, seed, сеть и параметры resume | [agent.yaml](models/training/main_model_previous/params/agent.yaml) | [agent.yaml](models/training/main_model/params/agent.yaml) |
+| Снимок собственной конфигурации | [velocity_env_cfg_real.py](models/training/main_model_previous/params/velocity_env_cfg_real.py) | [velocity_env_cfg_task1.py](models/training/main_model/params/velocity_env_cfg_task1.py) |
+| Контракт экспорта | [deploy.yaml](models/training/main_model_previous/params/deploy.yaml) | [deploy.yaml](models/training/main_model/params/deploy.yaml) |
+| Git status/diff | [unitree_rl_lab.diff](models/training/main_model_previous/git/unitree_rl_lab.diff) | [unitree_rl_lab.diff](models/training/main_model/git/unitree_rl_lab.diff) |
+| Исходный журнал TensorBoard | [events.out.tfevents.1796466240.asus.5543.0](models/training/main_model_previous/logs/events.out.tfevents.1796466240.asus.5543.0) | [events.out.tfevents.1796481445.asus.34391.0](models/training/main_model/logs/events.out.tfevents.1796481445.asus.34391.0) |
+| Checkpoint обучения | [model_1000.pt](models/training/main_model_previous/checkpoints/model_1000.pt) | [model_1500.pt](models/training/main_model/checkpoints/model_1500.pt) |
+| TorchScript-экспорт | [policy.pt](models/training/main_model_previous/exported/policy.pt) | [policy.pt](models/training/main_model/exported/policy.pt) |
+| Полная выгрузка scalar-метрик | [CSV](models/training/main_model_previous/summary/scalars.csv), [JSON](models/training/main_model_previous/summary/metrics.json) | [CSV](models/training/main_model/summary/scalars.csv), [JSON](models/training/main_model/summary/metrics.json) |
+| Происхождение файлов и SHA-256 | [Манифест](models/training/main_model_previous/artifact_manifest.json), [SHA256SUMS](models/training/main_model_previous/SHA256SUMS) | [Манифест](models/training/main_model/artifact_manifest.json), [SHA256SUMS](models/training/main_model/SHA256SUMS) |
+
+### Параметры обучения
+
+Оба этапа: **6500 сред, seed 42, actor/critic `[256,128]` с ELU, 225 входных
+признаков, 12 действий, политика 50 Гц, Kp=40, Kd=1**. PPO: rollout 32 шага,
+5 эпох, 4 minibatch, clip 0,2 и adaptive learning rate.
+
+| Настройка | Базовая Kp40 | Kp40-Task1 |
+| --- | --- | --- |
+| Начальное значение learning rate в конфиге | 0,001 | 0,0003 |
+| Entropy coefficient | 0,01 | 0,005 |
+| Инициализация запуска | `resume=false` | Продолжение из `model_1000.pt` |
+| Команды | Базовое распределение с curriculum скорости | Смесь «прямая / разворот на месте / дуга / назад», без curriculum |
+| Награды и физика | Базовые tracking-награды и рандомизации | Дополнительные узкие tracking-награды, шаг при развороте, торсионное трение стоп |
+
+Точные effective-настройки приведены в YAML. Снимок `velocity_env_cfg_real.py`
+содержит несколько вариантов, включая Kp20, но сохранённые `env.yaml`/`deploy.yaml`
+этого запуска относятся к Kp40. Фактический adaptive LR сохранён в логах.
+
+### Соответствие исполняемым моделям
+
+Оба приложенных ONNX и deploy-конфига **побайтово совпали** с существующими
+политиками контроллера. Основная модель и запасная Kp40 не заменялись.
+
+```text
+c9093e105b053ecaf4b757b802475dedfcb37fd03eaae061c3710ad660f98442  models/kp40/policy.onnx
+d414c3557001146ff051314773b352a9d940b6c942c9f734c3dd359dd7d0f022  models/kp40/deploy.yaml
+bac8abaeeeeedea996361892d6151fd0b68cb89fc4e751dd4d803bbaa12537d0  models/policy.onnx
+e2db4875b76abda541e0a85b9121c84d0c3bf6632e438f16235446ada3838440  models/deploy.yaml
+```
+
+### Журналы обучения
+
+Оба TensorBoard-файла проверены по CRC32C всех TFRecord. Графики построены без
+сглаживания; пунктиром отмечены выбранные checkpoint 1000 и 1500.
+
+![Базовое обучение Kp40 с нуля](models/training/main_model_previous/summary/training_curves.png)
+
+![Дообучение Kp40-Task1](models/training/main_model/summary/training_curves.png)
+
+| Метрика обучения на итерации выбранного checkpoint | Kp40, итерация 1000 | Kp40-Task1, итерация 1500 |
+| --- | ---: | ---: |
+| `Train/mean_reward` | 35,2147 | 72,3175 |
+| `Train/mean_episode_length` | 995,25 шага | 1000 шагов |
+| `Metrics/base_velocity/error_vel_xy` | 0,07040 м/с | 0,03384 м/с |
+| `Metrics/base_velocity/error_vel_yaw` | 0,09486 рад/с | 0,05715 рад/с |
+
+Таблица описывает два учебных запуска. Их функции наград, curriculum и
+распределения команд различаются: **это не контролируемое сравнение качества**,
+а рост total reward не означает пропорционального улучшения походки.
+Для сравнительной оценки нужны одинаковые условия sim2sim/физического теста.
+Эти журналы не заменяют протокол работы на реальном роботе.
+
+Просмотр обоих журналов из корня репозитория в окружении с TensorBoard:
+
+```bash
+tensorboard --logdir src/go1_control/models/training \
+  --host 127.0.0.1 --port 6006
+```
+
+### Git и происхождение исходников
+
+В обоих сохранённых Git-отчётах указаны ветка `go1_modifications` и clean working
+tree, но не записан SHA HEAD. При проверке истории `unitree_rl_lab` найдены
+побайтово совпадающие снимки:
+
+- Базовый `velocity_env_cfg_real.py` — на более раннем
+  [`a66dcef3ec76bfd61dedab8236e8b4f4971d457d`](https://github.com/pavelmino44/unitree_rl_lab/commit/a66dcef3ec76bfd61dedab8236e8b4f4971d457d).
+- `velocity_env_cfg_task1.py` — на
+  [`50b6b85bde215186b3389abf330649cfddaf1329`](https://github.com/pavelmino44/unitree_rl_lab/commit/50b6b85bde215186b3389abf330649cfddaf1329).
+
+Это проверенные ревизии совпавших исходников, а не утверждение о точно
+установленном HEAD всего рабочего дерева во время обучения. Метаданные:
+[Git базового этапа](models/training/main_model_previous/git/source_repositories.json),
+[Git дообучения](models/training/main_model/git/source_repositories.json).
+Материалы относятся к Kp40 и Kp40-Task1; обучение `v6_sim` ими не подтверждается.
+
+
 ## Фазы
 
 | Фаза | Что отправляется | Как попасть |

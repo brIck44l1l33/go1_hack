@@ -1,0 +1,889 @@
+{
+  "source_event_file": "logs/events.out.tfevents.1796466240.asus.5543.0",
+  "source_event_sha256": "828e7499b3efd5ff211deacd91d5a0a6437924c625fc3ab6b23fe366e375753b",
+  "tf_record_count": 52349,
+  "all_tf_record_crc32c_verified": true,
+  "scalar_tag_count": 46,
+  "scalar_value_count": 52348,
+  "iteration_first": 0,
+  "iteration_last": 1137,
+  "checkpoint_stored_iteration": 1000,
+  "first_scalar_wall_time_utc": "2026-12-05T10:24:07.698202+00:00",
+  "last_scalar_wall_time_utc": "2026-12-05T12:13:09.965188+00:00",
+  "scalar_wall_time_span_s": 6542.266985654831,
+  "notes": [
+    "Base run configuration specifies resume=false; log begins at iteration 0.",
+    "The log ends at 1137, but the supplied selected checkpoint stores iter=1000.",
+    "Task1 fine-tuning config selects model_1000.pt; author supplied this run as its base.",
+    "Training rewards and command distributions differ between base and Task1 runs.",
+    "These are training metrics, not a controlled evaluation or hardware trial."
+  ],
+  "scalars": {
+    "Curriculum/lin_vel_cmd_levels": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7059906,
+        "value": 0.05999999865889549
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9471424,
+        "value": 0.699999988079071
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2870045,
+        "value": 0.699999988079071
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/action_rate": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.701617,
+        "value": -0.038509584963321686
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9424593,
+        "value": -0.11663942039012909
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.26424,
+        "value": -0.11434391885995865
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/air_time_variance": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7040923,
+        "value": -9.451452933717519e-05
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.945125,
+        "value": -0.01204704213887453
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2851627,
+        "value": -0.010982383042573929
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/base_angular_velocity": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.699873,
+        "value": -0.001313957036472857
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9406872,
+        "value": -0.008322126232087612
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2627187,
+        "value": -0.008294099010527134
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/base_linear_velocity": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.699378,
+        "value": -0.0038538440130650997
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.940149,
+        "value": -0.005122696049511433
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2623105,
+        "value": -0.005115280393511057
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/dof_pos_limits": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7020297,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9429,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.264622,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/energy": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.702444,
+        "value": -2.2305664970190264e-05
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.943346,
+        "value": -0.000501737289596349
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.264999,
+        "value": -0.0005089739570394158
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/feet_air_time": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7036595,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9447052,
+        "value": -0.008594189770519733
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2661192,
+        "value": -0.009136781096458435
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/feet_slide": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7045388,
+        "value": -0.0004978283541277051
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9455404,
+        "value": -0.016908545047044754
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.28559,
+        "value": -0.018777281045913696
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/flat_orientation_l2": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.702842,
+        "value": -0.000675261253491044
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9438028,
+        "value": -0.0012918708380311728
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2653692,
+        "value": -0.0012887793127447367
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/joint_acc": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.700757,
+        "value": -0.003704465227201581
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9415998,
+        "value": -0.019632643088698387
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2634776,
+        "value": -0.020313234999775887
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/joint_pos": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7032523,
+        "value": -0.005783388391137123
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.944269,
+        "value": -0.14955541491508484
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.265751,
+        "value": -0.1488344371318817
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/joint_torques": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7011852,
+        "value": -0.0011133750667795539
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9420366,
+        "value": -0.04851044714450836
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2638602,
+        "value": -0.048315636813640594
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/joint_vel": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7003105,
+        "value": -0.000663427053950727
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.941144,
+        "value": -0.015596995130181313
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2631044,
+        "value": -0.015684206038713455
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/track_ang_vel_z": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.6988444,
+        "value": 0.004551032558083534
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9395533,
+        "value": 0.7104458808898926
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2618449,
+        "value": 0.7090458869934082
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/track_lin_vel_xy": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.698202,
+        "value": 0.01904231682419777
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9388902,
+        "value": 1.458211064338684
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2612302,
+        "value": 1.4544436931610107
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Reward/undesired_contacts": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7049794,
+        "value": -4.739583528134972e-05
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9460294,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2860074,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Termination/bad_orientation": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.723214,
+        "value": 8.653845725348219e-05
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9635072,
+        "value": 0.0018173076678067446
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3029706,
+        "value": 0.0009759614476934075
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Termination/base_contact": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.722184,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9624739,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3019533,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Termination/base_too_low": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7242637,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9645061,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3039625,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Episode_Termination/time_out": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7211266,
+        "value": 0.017471153289079666
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9614668,
+        "value": 0.9981826543807983
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.300948,
+        "value": 0.9990240335464478
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Loss/entropy": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7244174,
+        "value": 16.95425033569336
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9647622,
+        "value": -3.354806661605835
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.304194,
+        "value": -3.599400758743286
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Loss/learning_rate": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.724427,
+        "value": 0.0006666666595265269
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9647717,
+        "value": 0.0004444444493856281
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.304204,
+        "value": 0.0002962962898891419
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Loss/surrogate": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7244062,
+        "value": -0.0053640976548194885
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9647498,
+        "value": -0.004665264394134283
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3041823,
+        "value": -0.0038743431214243174
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Loss/value_function": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7243905,
+        "value": 0.09137863665819168
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.964729,
+        "value": 0.0012285306584089994
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3041637,
+        "value": 0.0014721699990332127
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/angular_velocity_z": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7109787,
+        "value": 0.0475628525018692
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.952363,
+        "value": -0.008613426238298416
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.292043,
+        "value": 0.02083432674407959
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/command_angular_velocity_z": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7121525,
+        "value": 0.19023916125297546
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9533863,
+        "value": -0.005053477827459574
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.293034,
+        "value": 0.021445125341415405
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/command_velocity_x": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7099814,
+        "value": -0.004263524431735277
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9513521,
+        "value": 0.0038023539818823338
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.291066,
+        "value": 0.03318041190505028
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/error_vel_xy": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7069757,
+        "value": 0.19568024575710297
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9482386,
+        "value": 0.0684056282043457
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2880046,
+        "value": 0.07039790600538254
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/error_vel_yaw": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7079656,
+        "value": 0.6121953129768372
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.949281,
+        "value": 0.09437153488397598
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2890458,
+        "value": 0.09486114978790283
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_accepted": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7190626,
+        "value": 0.9678021669387817
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.959446,
+        "value": 0.9989999532699585
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2989762,
+        "value": 0.998985230922699
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_bound_clip": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7132113,
+        "value": 0.00011682113108690828
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9544156,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2940273,
+        "value": 8.101852699837764e-07
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_collision_reject": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7180014,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.958422,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2979712,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_exact_collision_check": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7200902,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.960454,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.29996,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_nonfinite_reject": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.715249,
+        "value": 0.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.956416,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.296013,
+        "value": 0.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_step_clip": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.71425,
+        "value": 0.664156973361969
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9554195,
+        "value": 0.1959306299686432
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2950118,
+        "value": 0.19304560124874115
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/safety_torque_reject": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7162797,
+        "value": 0.0009478152496740222
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.957415,
+        "value": 0.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2969816,
+        "value": 1.1904760867764708e-05
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Metrics/base_velocity/velocity_x": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7089741,
+        "value": -0.13982343673706055
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9503143,
+        "value": 0.004614744335412979
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.2900498,
+        "value": 0.030831560492515564
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Perf/collection time": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7245076,
+        "value": 6.512404441833496
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.964856,
+        "value": 5.417113304138184
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.304277,
+        "value": 5.374593257904053
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Perf/learning_time": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7245162,
+        "value": 0.4001948833465576
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9648645,
+        "value": 0.25473475456237793
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3042855,
+        "value": 0.25620317459106445
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Perf/total_fps": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7244985,
+        "value": 30089.0
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.964846,
+        "value": 36672.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.304267,
+        "value": 36939.0
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Policy/mean_noise_std": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7244847,
+        "value": 0.9887862801551819
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9648316,
+        "value": 0.18401841819286346
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3042536,
+        "value": 0.18026567995548248
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Train/mean_episode_length": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7247212,
+        "value": 24.649999618530273
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9650447,
+        "value": 1000.0
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3044653,
+        "value": 995.25
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Train/mean_episode_length/time": {
+      "count": 1138,
+      "first": {
+        "step": 6,
+        "wall_time": 1796466247.7248657,
+        "value": 24.649999618530273
+      },
+      "last": {
+        "step": 6514,
+        "wall_time": 1796472789.9651875,
+        "value": 1000.0
+      },
+      "at_checkpoint_iteration": null,
+      "step_axis": "elapsed_training_seconds"
+    },
+    "Train/mean_reward": {
+      "count": 1138,
+      "first": {
+        "step": 0,
+        "wall_time": 1796466247.7246602,
+        "value": -1.0181151628494263
+      },
+      "last": {
+        "step": 1137,
+        "wall_time": 1796472789.9649763,
+        "value": 35.43443298339844
+      },
+      "at_checkpoint_iteration": {
+        "step": 1000,
+        "wall_time": 1796472004.3043947,
+        "value": 35.21468734741211
+      },
+      "step_axis": "learning_iteration"
+    },
+    "Train/mean_reward/time": {
+      "count": 1138,
+      "first": {
+        "step": 6,
+        "wall_time": 1796466247.7248101,
+        "value": -1.0181151628494263
+      },
+      "last": {
+        "step": 6514,
+        "wall_time": 1796472789.9651296,
+        "value": 35.43443298339844
+      },
+      "at_checkpoint_iteration": null,
+      "step_axis": "elapsed_training_seconds"
+    }
+  }
+}

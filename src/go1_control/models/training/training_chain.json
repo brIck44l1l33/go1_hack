@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/pavelmino44/unitree-go2-rl/tree/go1_modifications",
+  "stages": [
+    {
+      "id": "go1-kp40-model-1000",
+      "kind": "training_from_scratch",
+      "evidence": "main_model_previous",
+      "resume": false,
+      "log_iteration_range": [
+        0,
+        1137
+      ],
+      "selected_checkpoint_iteration": 1000,
+      "checkpoint_sha256": "b1c1541b6c2c7c37bcd485635a5e2213865244265db6790b107a7535f9904a9e",
+      "runtime_policy_repository_path": "src/go1_control/models/kp40/policy.onnx",
+      "policy_sha256": "c9093e105b053ecaf4b757b802475dedfcb37fd03eaae061c3710ad660f98442"
+    },
+    {
+      "id": "go1-kp40-task1-model-1500",
+      "kind": "fine_tuning",
+      "evidence": "main_model",
+      "resume": true,
+      "parent": "go1-kp40-model-1000",
+      "load_checkpoint_from_agent_config": "model_1000.pt",
+      "log_iteration_range": [
+        1000,
+        1501
+      ],
+      "selected_checkpoint_iteration": 1500,
+      "checkpoint_sha256": "b93ea2fe22d0d3a22b751aa6774cb9ef5c91307fdedefb8ec7cfd1eb56445754",
+      "runtime_policy_repository_path": "src/go1_control/models/policy.onnx",
+      "policy_sha256": "bac8abaeeeeedea996361892d6151fd0b68cb89fc4e751dd4d803bbaa12537d0"
+    }
+  ],
+  "relationship_source": "Author confirmation, saved resume parameters, supplied checkpoints and matching runtime exports.",
+  "limitations": [
+    "No training-time HEAD SHA in either supplied git report.",
+    "The resumed file name is logged; its loaded hash is not.",
+    "Training metrics from different reward functions are not a controlled comparison."
+  ]
+}

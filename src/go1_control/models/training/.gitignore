@@ -1,0 +1,6 @@
+# Explicitly supplied, small checkpoints/exports retained as training evidence.
+# Other model files remain subject to the repository-wide ignore rules.
+!main_model/checkpoints/model_1500.pt
+!main_model/exported/policy.pt
+!main_model_previous/checkpoints/model_1000.pt
+!main_model_previous/exported/policy.pt
