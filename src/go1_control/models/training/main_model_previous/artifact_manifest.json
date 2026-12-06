@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "source_archive": "main_model_previous.zip",
+  "source_archive_sha256": "aa6dc5b32f2fece974ad24ced7205b075f22416d3ee7e97543f224c10505fa7e",
+  "policy_id": "go1-kp40-model-1000",
+  "task": "Unitree-Go1-Real-Flat-Kp40",
+  "training_kind": "training_from_scratch",
+  "resume_from_saved_config": false,
+  "checkpoint_iteration": 1000,
+  "source_files": {
+    "main_model_previous/events.out.tfevents.1796466240.asus.5543.0": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/logs/events.out.tfevents.1796466240.asus.5543.0",
+      "size_bytes": 3596094,
+      "sha256": "828e7499b3efd5ff211deacd91d5a0a6437924c625fc3ab6b23fe366e375753b",
+      "byte_identical": true
+    },
+    "main_model_previous/exported/policy.onnx": {
+      "repository_path": "src/go1_control/models/kp40/policy.onnx",
+      "size_bytes": 372164,
+      "sha256": "c9093e105b053ecaf4b757b802475dedfcb37fd03eaae061c3710ad660f98442",
+      "byte_identical": true
+    },
+    "main_model_previous/exported/policy.pt": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/exported/policy.pt",
+      "size_bytes": 384752,
+      "sha256": "88d1a6fcbe60e2ba248ffccc6943a11e45bd724d0d381fdf61dd1db96a948d48",
+      "byte_identical": true
+    },
+    "main_model_previous/git/unitree_rl_lab.diff": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/git/unitree_rl_lab.diff",
+      "size_bytes": 105,
+      "sha256": "2c5c07b20717013fff2c07faac06ad3c839b136422af8d4b76724de4875a5ba1",
+      "byte_identical": true
+    },
+    "main_model_previous/model_1000.pt": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/checkpoints/model_1000.pt",
+      "size_bytes": 1713205,
+      "sha256": "b1c1541b6c2c7c37bcd485635a5e2213865244265db6790b107a7535f9904a9e",
+      "byte_identical": true
+    },
+    "main_model_previous/params/agent.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/params/agent.yaml",
+      "size_bytes": 961,
+      "sha256": "a4cc5e3be567f76e06de0b72626c2d44198e660ef4be9e1121f4df37d4d808f8",
+      "byte_identical": true
+    },
+    "main_model_previous/params/deploy.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/params/deploy.yaml",
+      "size_bytes": 2240,
+      "sha256": "d414c3557001146ff051314773b352a9d940b6c942c9f734c3dd359dd7d0f022",
+      "byte_identical": true
+    },
+    "main_model_previous/params/env.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/params/env.yaml",
+      "size_bytes": 35044,
+      "sha256": "414a676af16daf207b9f38afb883a7e3ab5103b83f53044c33bbef409b38e44d",
+      "byte_identical": true
+    },
+    "main_model_previous/params/velocity_env_cfg_real.py": {
+      "repository_path": "src/go1_control/models/training/main_model_previous/params/velocity_env_cfg_real.py",
+      "size_bytes": 7275,
+      "sha256": "ed746a940832017661e0daad29bb5b381a26314b6984a3d530f1e78b73e35bf9",
+      "byte_identical": true
+    }
+  },
+  "runtime_policy_matches_supplied_export": true,
+  "runtime_deploy_matches_supplied_deploy": true,
+  "runtime_deploy": {
+    "repository_path": "src/go1_control/models/kp40/deploy.yaml",
+    "sha256": "d414c3557001146ff051314773b352a9d940b6c942c9f734c3dd359dd7d0f022"
+  },
+  "derived_files": {
+    "summary/metrics.json": {
+      "sha256": "8e71243c9a38cd69cad3d929f4c770239ef1311b1f84e8f0995b1798d2cfa479",
+      "size_bytes": 23413
+    },
+    "summary/scalars.csv": {
+      "sha256": "231ff011b710e3e57d7053ed4ed7d0cfff74af898ca0846198f7a362b66ea935",
+      "size_bytes": 3740815
+    },
+    "summary/training_curves.png": {
+      "sha256": "a7876da6a1e02cccedefdf1206bad8d99aa8d80a9b7e8901a414ff4c8f0c487b",
+      "size_bytes": 160744
+    }
+  }
+}

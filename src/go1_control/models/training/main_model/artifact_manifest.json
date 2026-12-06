@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "source_archive": "main_model.zip",
+  "source_archive_sha256": "1fc0619fd51598e335366ac1fa7969a202e315480bf83911830e55aba277c22c",
+  "policy_id": "go1-kp40-task1-model-1500",
+  "task": "Unitree-Go1-Real-Flat-Kp40-Task1",
+  "training_kind": "fine_tuning",
+  "checkpoint_iteration": 1500,
+  "base_checkpoint_from_agent_config": "model_1000.pt",
+  "base_checkpoint_in_supplied_archive": false,
+  "runtime_policy_matches_supplied_export": true,
+  "runtime_deploy_matches_supplied_deploy": true,
+  "source_files": {
+    "main_model/events.out.tfevents.1796481445.asus.34391.0": {
+      "repository_path": "src/go1_control/models/training/main_model/logs/events.out.tfevents.1796481445.asus.34391.0",
+      "size_bytes": 1629540,
+      "sha256": "6a7cb45af84025b93abd51b506a453b51922fe76e897cfd7c70e04a8484f0603",
+      "byte_identical": true
+    },
+    "main_model/exported/policy.onnx": {
+      "repository_path": "src/go1_control/models/policy.onnx",
+      "size_bytes": 372164,
+      "sha256": "bac8abaeeeeedea996361892d6151fd0b68cb89fc4e751dd4d803bbaa12537d0",
+      "byte_identical": true
+    },
+    "main_model/exported/policy.pt": {
+      "repository_path": "src/go1_control/models/training/main_model/exported/policy.pt",
+      "size_bytes": 384752,
+      "sha256": "9c36aca6f4c6d63670b5f324bb38390041891788d9bb9c5e67083eb12fe61322",
+      "byte_identical": true
+    },
+    "main_model/git/unitree_rl_lab.diff": {
+      "repository_path": "src/go1_control/models/training/main_model/git/unitree_rl_lab.diff",
+      "size_bytes": 105,
+      "sha256": "2c5c07b20717013fff2c07faac06ad3c839b136422af8d4b76724de4875a5ba1",
+      "byte_identical": true
+    },
+    "main_model/model_1500.pt": {
+      "repository_path": "src/go1_control/models/training/main_model/checkpoints/model_1500.pt",
+      "size_bytes": 1713205,
+      "sha256": "b93ea2fe22d0d3a22b751aa6774cb9ef5c91307fdedefb8ec7cfd1eb56445754",
+      "byte_identical": true
+    },
+    "main_model/params/agent.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model/params/agent.yaml",
+      "size_bytes": 968,
+      "sha256": "939cfd50a4afeb84a197f6166af8498df770195e06b956bf76b227672aff7fb3",
+      "byte_identical": true
+    },
+    "main_model/params/deploy.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model/params/deploy.yaml",
+      "size_bytes": 2240,
+      "sha256": "e2db4875b76abda541e0a85b9121c84d0c3bf6632e438f16235446ada3838440",
+      "byte_identical": true
+    },
+    "main_model/params/env.yaml": {
+      "repository_path": "src/go1_control/models/training/main_model/params/env.yaml",
+      "size_bytes": 35699,
+      "sha256": "c1092e577fc78c19d51bdde9a2658757431c63c3724bbd042fff00543cc77fe1",
+      "byte_identical": true
+    },
+    "main_model/params/velocity_env_cfg_task1.py": {
+      "repository_path": "src/go1_control/models/training/main_model/params/velocity_env_cfg_task1.py",
+      "size_bytes": 5002,
+      "sha256": "4ecf61cf91fdd968e5e282d6328ed2129ed65f345019ba777c2d620d5894b6d6",
+      "byte_identical": true
+    }
+  },
+  "runtime_deploy": {
+    "repository_path": "src/go1_control/models/deploy.yaml",
+    "sha256": "e2db4875b76abda541e0a85b9121c84d0c3bf6632e438f16235446ada3838440"
+  },
+  "derived_files": {
+    "summary/metrics.json": {
+      "sha256": "e38b01a279de3a7d8b6c0bc4a8735c9046352f87258855ef1fa571d510ba358a",
+      "size_bytes": 23976
+    },
+    "summary/scalars.csv": {
+      "sha256": "14a4acc6058455699b376f3ec3b75202c2cb7d8fb2bcd525193153d7e5cfd9c3",
+      "size_bytes": 1716027
+    },
+    "summary/training_curves.png": {
+      "sha256": "683c2b65b8dc8f93be676108bb802dd224b5d5e439c8bd2ee3fd3478dbc6e9d3",
+      "size_bytes": 160478
+    }
+  },
+  "base_checkpoint_available_in_evidence": true,
+  "base_checkpoint": {
+    "repository_path": "src/go1_control/models/training/main_model_previous/checkpoints/model_1000.pt",
+    "sha256": "b1c1541b6c2c7c37bcd485635a5e2213865244265db6790b107a7535f9904a9e",
+    "link_basis": "Author supplied the base run; its checkpoint name matches the fine-tuning agent config.",
+    "loaded_checkpoint_hash_recorded_during_fine_tuning": false
+  }
+}

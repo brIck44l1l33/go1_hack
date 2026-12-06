@@ -1,0 +1,22 @@
+{
+  "training_repository": "https://github.com/pavelmino44/unitree-go2-rl",
+  "training_branch": "go1_modifications",
+  "repository_and_branch_source": "User-provided training repository URL",
+  "training_time_superproject_commit": null,
+  "training_time_unitree_rl_lab_commit": null,
+  "training_time_git_status_file": "unitree_rl_lab.diff",
+  "training_time_git_status": "On branch go1_modifications; nothing to commit, working tree clean",
+  "training_time_commit_evidence": "No HEAD SHA or git log was included in the supplied run.",
+  "remote_snapshot_observed_while_preparing_evidence": {
+    "not_a_record_of_training_time_HEAD": true,
+    "superproject_commit": "9faf03782f167bb5f2dad0d7833aa87c86bea410",
+    "superproject_commit_time": "2026-12-06T22:56:58+03:00",
+    "unitree_rl_lab_repository": "https://github.com/pavelmino44/unitree_rl_lab",
+    "unitree_rl_lab_commit": "50b6b85bde215186b3389abf330649cfddaf1329",
+    "unitree_rl_lab_commit_time": "2026-12-05T17:31:09+03:00",
+    "IsaacLab_gitlink": "a91fb9c433962db34f60cd951f42505090540f3b",
+    "task_config_path": "source/unitree_rl_lab/unitree_rl_lab/tasks/locomotion/robots/go1/velocity_env_cfg_task1.py",
+    "task_config_sha256": "4ecf61cf91fdd968e5e282d6328ed2129ed65f345019ba777c2d620d5894b6d6",
+    "task_config_matches_supplied_training_snapshot": true
+  }
+}

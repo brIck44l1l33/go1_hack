@@ -35,5 +35,23 @@ SHA-256:
 (Kp/Kd не трогать) или `model_dir:=<share>/models/v6_sim` + в `go1_control.yaml`
 раскомментировать `kd: [1.0, 2.0, 2.0]`.
 
-Материалы обучения для пункта 3.4 ТЗ (конфиги `params/`, журнал `events.out.tfevents.*`,
-чекпоинты, `git/unitree_rl_lab.diff`) — в папках запусков unitree_rl_lab.
+Материалы самостоятельного обучения для пункта 3.4 ТЗ включены в
+[training](training/README.md):
+
+- [main_model_previous](training/main_model_previous/README.md) — исходная **Kp40**,
+  `resume=false`, журнал 0–1137, выбранный `model_1000.pt` с `iter=1000`.
+- [main_model](training/main_model/README.md) — основная **Kp40-Task1**,
+  `resume=true`, `load_checkpoint=model_1000.pt`, журнал 1000–1501,
+  `model_1500.pt` с `iter=1500`.
+
+Для каждого этапа сохранены исходные конфиги, Git status/diff, TensorBoard,
+checkpoint, TorchScript, CSV, графики и SHA-256. Приложенные ONNX/deploy
+побайтово совпали с `kp40/policy.onnx` / `kp40/deploy.yaml` и основной
+`policy.onnx` / `deploy.yaml` соответственно. Цепочка — в
+[training_chain.json](training/training_chain.json).
+
+SHA HEAD запусков в Git-отчётах отсутствуют. Для базового конфига найдено
+побайтовое совпадение с `unitree_rl_lab` на `a66dcef`, для Task1 — на `50b6b85`;
+они указаны как проверенные исходники, а не как доказанный HEAD обучения.
+Материалы не относятся к `v6_sim` и не заменяют отдельные протоколы sim2sim
+или испытания на роботе, описанные выше.
