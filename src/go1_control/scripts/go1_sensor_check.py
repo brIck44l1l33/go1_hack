@@ -80,7 +80,7 @@ class Probe(Node):
         self.foot = None
         self.create_subscription(String, f'{ns}/phase', self.on_phase, latched)
         self.create_subscription(String, f'{ns}/stats', self.on_stats, 10)
-        self.cmd_pub = self.create_publisher(Twist, 'cmd_vel', 10)
+        self.cmd_pub = self.create_publisher(Twist, '/teleop/cmd_vel', 10)
         self.start_cli = self.create_client(Trigger, f'{ns}/start')
         self.stop_cli = self.create_client(Trigger, f'{ns}/stop')
         self.set_cli = self.create_client(SetParameters, f'{ns}/set_parameters')
@@ -200,7 +200,7 @@ def wait_phase(probe, want, timeout):
 
 
 def drive(probe, segments, rate=20.0):
-    """Публикует /cmd_vel по отрезкам [(сек, vx, vy, wz, подпись)]."""
+    """Публикует /teleop/cmd_vel по отрезкам [(сек, vx, vy, wz, подпись)]."""
     marks = []
     for T, vx, vy, wz, label in segments:
         print(f'      {label}: vx={vx:.2f} wz={wz:.2f}, {T:.0f} с', flush=True)

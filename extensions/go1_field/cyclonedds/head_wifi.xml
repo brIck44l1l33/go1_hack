@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Головной Jetson, когда ноутбук подключён по Wi-Fi: DDS и по сети робота (eth0), и по Wi-Fi (wlan0).
+     Имена интерфейсов проверить: ip -br a. Если multicast по Wi-Fi не проходит, раскомментировать Peers
+     и вписать IP ноутбука. -->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="eth0"/>
+        <NetworkInterface name="wlan0"/>
+      </Interfaces>
+    </General>
+    <!--
+    <Discovery>
+      <Peers>
+        <Peer address="IP_НОУТБУКА"/>
+      </Peers>
+    </Discovery>
+    -->
+  </Domain>
+</CycloneDDS>

@@ -1,0 +1,3 @@
+FROM go1-field:wsl-arm64
+COPY . /opt/field/src/go1_mapping_rviz/
+RUN source /opt/ros/humble/setup.bash && source /opt/field/install/setup.bash && cd /opt/field && colcon build --merge-install --packages-select go1_mapping_rviz && source install/setup.bash && ros2 launch go1_mapping_rviz view.launch.py --show-args

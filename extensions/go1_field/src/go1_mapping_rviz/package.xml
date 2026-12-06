@@ -1,0 +1,9 @@
+<package format="3">
+  <name>go1_mapping_rviz</name><version>1.0.0</version>
+  <description>RViz view for D500 scans and the Go1 occupancy map.</description>
+  <maintainer email="team@example.org">Go1 Team</maintainer><license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>launch_ros</exec_depend><exec_depend>ament_index_python</exec_depend>
+  <exec_depend>rviz2</exec_depend><exec_depend>go1_mapping</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

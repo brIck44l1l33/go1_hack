@@ -38,8 +38,8 @@ go1_control:
     settle_duration: 1.0         # с, выдержка в стойке до включения политики
 
     # --- Команды скорости ----------------------------------------------------
-    command_source: "topic"      # "topic" — /cmd_vel; "remote" — стики пульта Unitree
-    cmd_timeout: 0.5             # с без /cmd_vel -> нулевая команда (стоять)
+    command_source: "topic"      # "topic" — /teleop/cmd_vel (+ /cmd_vel от Nav2 при nav_enabled); "remote" — пульт
+    cmd_timeout: 0.5             # с без /teleop/cmd_vel -> нулевая команда (стоять)
     max_vx: 0.6
     max_vy: 0.05                 # Kp40-Task1 обучена с |vy| <= 0.05 (deploy.yaml всё равно обрежет)
     max_wz: 0.8                  # = диапазон обучения Kp40-Task1

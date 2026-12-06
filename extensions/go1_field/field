@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -eo pipefail
+source /opt/ros/humble/setup.bash
+source /opt/field/install/setup.bash
+: "${ROS_DOMAIN_ID:?Set a dedicated ROS domain}"
+case "${1:-}" in
+  mapping|navigation)
+    mode=$1
+    shift
+    exec 9>/tmp/go1-field-mode.lock
+    flock -n 9 || { echo "Mapping/navigation already running" >&2; exit 1; }
+    if [[ "$mode" == mapping ]]; then
+      exec 7>/tmp/go1-field-motion.lock
+      flock -n -x 7 || { echo "Stock bridge is running" >&2; exit 1; }
+    fi
+    if [[ "$mode" == mapping ]]; then
+      exec ros2 launch go1_mapping mapping.launch.py "$@"
+    fi
+    exec ros2 launch go1_field_navigation navigation.launch.py "$@" ;;
+  stock)
+    shift
+    exec 7>/tmp/go1-field-motion.lock
+    flock -n -s 7 || { echo "Stop mapping before starting stock control" >&2; exit 1; }
+    exec 8>/tmp/go1-field-stock.lock
+    flock -n 8 || { echo "Stock bridge already running" >&2; exit 1; }
+    exec ros2 launch go1_field_navigation stock.launch.py "$@" ;;
+  save)
+    shift
+    exec ros2 run go1_mapping save_map "$@" ;;
+  *) exec "$@" ;;
+esac

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>go1_mapping</name><version>1.0.0</version>
+  <description>D500 scan adapter, RF2O and SLAM Toolbox mapping, map export</description>
+  <maintainer email="team@example.invalid">Robohack 2</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend><exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend><exec_depend>std_msgs</exec_depend>
+  <exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend><exec_depend>ros2launch</exec_depend>
+  <exec_depend>tf2_ros</exec_depend><exec_depend>python3-yaml</exec_depend>
+  <exec_depend>go1_lidar</exec_depend><exec_depend>rf2o_laser_odometry</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

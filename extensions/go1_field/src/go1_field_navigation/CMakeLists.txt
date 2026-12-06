@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.5)
+project(go1_field_navigation)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+ament_python_install_package(go1_driver)
+install(DIRECTORY config launch rviz DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/stock_driver scripts/navigation_velocity_gate DESTINATION lib/${PROJECT_NAME})
+ament_package()

@@ -12,7 +12,7 @@
 
   udp    — MuJoCo изображает низкоуровневый MCU Go1 по UDP (кадры FreeDog), а
            РЕАЛЬНЫЙ узел go1_control (C++ + форк FreeDog) управляет им, как роботом.
-           Скрипт сам публикует /cmd_vel по сценарию и меряет результат.
+           Скрипт сам публикует /teleop/cmd_vel по сценарию и меряет результат.
 
       ros2 launch go1_control go1_control.launch.py enable_motion:=true local_ip:=127.0.0.1 \
           params:=<yaml с peer_ip: 127.0.0.1, autostart: true>
@@ -349,7 +349,7 @@ def run_udp(args, name):
     from geometry_msgs.msg import Twist
     rclpy.init()
     node = rclpy.create_node('sim2sim_scenario')
-    pub = node.create_publisher(Twist, 'cmd_vel', 10)
+    pub = node.create_publisher(Twist, '/teleop/cmd_vel', 10)
     sim = Go1Sim(args.mjcf, joint_damping=args.joint_damping)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(('127.0.0.1', args.mcu_port))
@@ -407,7 +407,7 @@ def run_udp(args, name):
 
 
 def run_mcu(args):
-    """Свободный эмулятор MCU: без сценария, команды /cmd_vel даёт кто угодно (телеуправление,
+    """Свободный эмулятор MCU: без сценария, команды /teleop/cmd_vel даёт кто угодно (телеуправление,
     go1_hang_test.py). --hang: корпус закреплён в воздухе, лапы свободны (как на подвесе)."""
     from ucl.common import genCrc
     sim = Go1Sim(args.mjcf, joint_damping=args.joint_damping)

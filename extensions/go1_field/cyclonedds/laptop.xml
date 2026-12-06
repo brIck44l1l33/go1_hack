@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ноутбук: один интерфейс, которым он смотрит на робота (кабель в сеть 192.168.123.x или Wi-Fi).
+     Имя: ip -br a (например enp3s0 или wlp2s0). При Wi-Fi без multicast — раскомментировать Peers. -->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="ИМЯ_ИНТЕРФЕЙСА"/>
+      </Interfaces>
+    </General>
+    <!--
+    <Discovery>
+      <Peers>
+        <Peer address="192.168.123.200"/>
+      </Peers>
+    </Discovery>
+    -->
+  </Domain>
+</CycloneDDS>
