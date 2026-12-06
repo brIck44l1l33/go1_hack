@@ -118,7 +118,7 @@ public:
     settings_.power_factor = declare_parameter("power_factor", settings_.power_factor);
 
     enable_motion_ = declare_parameter("enable_motion", false);
-    request_telemetry_ = declare_parameter("request_telemetry", false);
+    request_telemetry_ = declare_parameter("request_telemetry", true);
     autostart_ = declare_parameter("autostart", false);
     io_rate_hz_ = declare_parameter("io_rate_hz", 200.0);
     publish_rate_hz_ = declare_parameter("publish_rate_hz", 50.0);
@@ -333,13 +333,10 @@ private:
     std::unique_ptr<FreeDogClient> client;
     try {
       client = std::make_unique<FreeDogClient>(settings_);
-      if (request_telemetry_) {
-        if (!enable_motion_) {
-          RCLCPP_ERROR(get_logger(), "request_telemetry requires enable_motion=true; ignored");
-        } else {
-          RCLCPP_WARN(get_logger(), "sending explicit start packet (mode=0)");
-          client->request_telemetry();
-        }
+      if (request_telemetry_ && !enable_motion_) {
+        RCLCPP_WARN(get_logger(),
+          "dry run: start packet is not sent, the MCU may stay silent (no telemetry). "
+          "Use enable_motion:=true to read sensors (the node stays idle until start).");
       }
     } catch (const std::exception & e) {
       RCLCPP_FATAL(get_logger(), "cannot open FreeDog client: %s", e.what());
@@ -363,11 +360,19 @@ private:
     uint64_t loops = 0;
     std::string last_reject;
     bool tripped = false;
+    // Стартовый пакет mode=0: MCU молчит, пока не получит первый кадр. Повторяем раз в
+    // секунду, пока нет телеметрии и узел ничего не отправляет (Idle/Damping), поэтому
+    // порядок «пульт -> контейнер» не важен. Во время стойки/политики не шлём никогда.
+    double last_request = -1;
+    uint64_t requests = 0;
+    bool telemetry_ok = false;
+    double sum_read = 0, sum_ctrl = 0, sum_send = 0, max_read = 0, max_send = 0;
     double shutdown_deadline = -1;
 
     while (true) {
       next += std::chrono::duration_cast<std::chrono::steady_clock::duration>(period);
       const double t0 = monotonic_now();
+      double t_read = 0, t_ctrl = 0, t_send = 0;
       try {
         if (client->read(state)) {
           have_state = true;
@@ -375,7 +380,33 @@ private:
         } else {
           ++missing;
         }
+        t_read = monotonic_now() - t0;
         const bool fresh = have_state && t0 - last_state_at <= settings_.state_timeout;
+        // Для сообщений и стартового пакета: «есть телеметрия» = кадр не старше telemetry_lost_s
+        // (одиночный пропущенный кадр при перегрузе цикла не считается потерей).
+        const bool alive = have_state && t0 - last_state_at <= telemetry_lost_s_;
+        if (alive != telemetry_ok) {
+          telemetry_ok = alive;
+          if (alive) {
+            RCLCPP_INFO(get_logger(), "telemetry OK (LowState from MCU)");
+          } else {
+            RCLCPP_WARN(get_logger(), "telemetry stale: last LowState %.3f s ago (loop %.1f ms)",
+              have_state ? t0 - last_state_at : -1.0, (monotonic_now() - t0) * 1e3);
+          }
+        }
+        const Phase now_phase = controller_->phase();
+        if (request_telemetry_ && enable_motion_ && !tripped && !alive &&
+          (now_phase == Phase::Idle || now_phase == Phase::Damping) &&
+          (last_request < 0 || t0 - last_request >= 1.0))
+        {
+          last_request = t0;
+          ++requests;
+          if (requests == 1 || requests % 10 == 0) {
+            RCLCPP_WARN(get_logger(), "sending explicit start packet (mode=0), attempt %lu%s", requests,
+              requests > 1 ? " - is the robot in low-level mode (L2+A, L2+A, L2+B, L1+L2+START)?" : "");
+          }
+          client->request_telemetry();
+        }
 
         // Завершение узла: 0.5 с демпфирования, затем выход.
         if ((!running_ || !rclcpp::ok()) && shutdown_deadline < 0) {
@@ -419,17 +450,23 @@ private:
         if ((phase == Phase::Standing || phase == Phase::Policy) &&
           (!have_state || t0 - last_state_at > telemetry_lost_s_))
         {
-          RCLCPP_ERROR(get_logger(), "telemetry lost for %.3f s -> damping", t0 - last_state_at);
+          RCLCPP_ERROR(get_logger(),
+            "telemetry lost for %.3f s in %s -> damping. Usual causes: CPU overload (see loop "
+            "mean/overruns), robot left low-level mode, network.", t0 - last_state_at,
+            to_string(phase));
           controller_->stop(t0);
         }
 
         controller_->set_stand_only(stand_only_.load());
         std::optional<MotorCommand> target;
         Vec3 applied{};
+        const double t_c0 = monotonic_now();
         if (fresh) {
           applied = current_command(t0, state);
           target = controller_->update(t0, state, applied);
         }
+        t_ctrl = monotonic_now() - t_c0;
+        const double t_s0 = monotonic_now();
         if (target && enable_motion_ && !tripped) {
           std::string reason;
           const auto status = client->send(*target, controller_->target_time(), &reason);
@@ -446,6 +483,7 @@ private:
               "Restart the node after checking the robot.");
           }
         }
+        t_send = monotonic_now() - t_s0;
 
         if (controller_->phase() != reported) {
           reported = controller_->phase();
@@ -471,6 +509,11 @@ private:
       const double work = monotonic_now() - t0;
       max_work = std::max(max_work, work);
       sum_work += work;
+      sum_read += t_read;
+      sum_ctrl += t_ctrl;
+      sum_send += t_send;
+      max_read = std::max(max_read, t_read);
+      max_send = std::max(max_send, t_send);
       ++loops;
       if (t0 - last_stats >= 0.5 && rclcpp::ok()) {
         last_stats = t0;
@@ -487,19 +530,31 @@ private:
           ", \"inferences\": " + std::to_string(st.inferences) +
           ", \"torque_rejects\": " + std::to_string(st.torque_rejects) +
           ", \"step_clips\": " + std::to_string(st.step_clips) +
+          ", \"torque_clamps\": " + std::to_string(st.torque_clamps) +
+          ", \"telemetry\": " + (telemetry_ok ? "true" : "false") +
           ", \"overruns\": " + std::to_string(overruns) + "}";
         stats_pub_->publish(m);
       }
       if (t0 - last_report >= 2.0) {
         const auto & st = controller_->stats();
+        const double n = loops ? static_cast<double>(loops) : 1.0;
         RCLCPP_INFO(get_logger(),
-          "%s | sent %lu rej %lu (%s) no-state %lu | infer %lu torque-rej %lu step-clip %lu | "
-          "loop mean %.2f / max %.2f ms, overruns %lu",
+          "%s | sent %lu rej %lu (%s) no-state %lu | infer %lu torque-rej %lu clamp %lu step-clip %lu | "
+          "loop mean %.2f / max %.2f ms (read %.2f/%.2f, ctrl %.2f, send %.2f/%.2f), "
+          "budget %.1f ms, overruns %lu",
           to_string(controller_->phase()), sends, rejects, last_reject.c_str(), missing,
-          st.inferences, st.torque_rejects, st.step_clips, loops ? sum_work / loops * 1e3 : 0.0,
-          max_work * 1e3, overruns);
+          st.inferences, st.torque_rejects, st.torque_clamps, st.step_clips,
+          sum_work / n * 1e3, max_work * 1e3, sum_read / n * 1e3, max_read * 1e3,
+          sum_ctrl / n * 1e3, sum_send / n * 1e3, max_send * 1e3, 1e3 / io_rate_hz_, overruns);
+        if (sum_work / n > 0.7 / io_rate_hz_) {
+          RCLCPP_WARN(get_logger(),
+            "control loop uses %.0f%% of its %.1f ms budget: commands become irregular. "
+            "Stop other CPU load (docker stats) or lower io_rate_hz.",
+            100.0 * sum_work / n * io_rate_hz_, 1e3 / io_rate_hz_);
+        }
         max_work = 0;
         sum_work = 0;
+        sum_read = sum_ctrl = sum_send = max_read = max_send = 0;
         loops = 0;
         last_report = t0;
       }

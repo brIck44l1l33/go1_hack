@@ -19,6 +19,10 @@ def generate_launch_description():
         DeclareLaunchArgument('command_source', default_value='topic'),
         DeclareLaunchArgument('stand_only', default_value='false',
                               description='true — после подъёма только держать стойку, без политики'),
+        DeclareLaunchArgument('request_telemetry', default_value='true',
+                              description='стартовый пакет mode=0, пока MCU молчит (только при enable_motion)'),
+        DeclareLaunchArgument('io_rate_hz', default_value='200.0',
+                              description='частота обмена с MCU, Гц (политика всегда 50 Гц)'),
     ]
     model_dir = LaunchConfiguration('model_dir')
     node = Node(
@@ -36,6 +40,9 @@ def generate_launch_description():
                 'local_ip': LaunchConfiguration('local_ip'),
                 'command_source': LaunchConfiguration('command_source'),
                 'stand_only': ParameterValue(LaunchConfiguration('stand_only'), value_type=bool),
+                'request_telemetry': ParameterValue(LaunchConfiguration('request_telemetry'),
+                                                    value_type=bool),
+                'io_rate_hz': ParameterValue(LaunchConfiguration('io_rate_hz'), value_type=float),
             },
         ],
     )

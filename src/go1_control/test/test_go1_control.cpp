@@ -132,6 +132,36 @@ TEST(Controller, StandOnlyHoldsPoseThenReleasesPolicy)
   }
 }
 
+TEST(Controller, StandUnderLoadClampsTorqueInsteadOfFreezing)
+{
+  // Лапы под весом не успевают за целью (здесь — совсем не двигаются).
+  // Раньше вся цель отбрасывалась, и подъём «замерзал»; теперь цель каждого сустава
+  // поджимается к пределу момента и продолжает тянуть.
+  const auto cfg = PolicyConfig::load(kModels + "/deploy.yaml");
+  ASSERT_TRUE(cfg.check_torques);
+  auto o = options(cfg);
+  o.stand_kp.fill(60.F);
+  o.stand_kd.fill(2.F);
+  Controller c(cfg, make_onnx_policy(kModels + "/policy.onnx", cfg.observation_size), o);
+  const RobotState s = lying();
+  c.set_stand_only(true);
+  ASSERT_TRUE(c.start(0.0, s, nullptr));
+  double t = 0;
+  MotorCommand cmd;
+  for (int k = 0; k < 400; ++k, t += 0.005) {
+    cmd = *c.update(t, s, {0.F, 0.F, 0.F});
+    for (int i = 0; i < kJoints; ++i) {
+      const float tau = cmd.kp[i] * (cmd.q[i] - s.q[i]) - cmd.kd[i] * s.dq[i];
+      EXPECT_LE(std::abs(tau), (i % 3 == 2 ? 35.55F : 23.7F) + 1e-3F) << "joint " << i;
+    }
+  }
+  EXPECT_EQ(c.stats().torque_rejects, 0u);
+  EXPECT_GT(c.stats().torque_clamps, 0u);
+  // Колено тянет к стойке на пределе момента: цель сдвинута от лёжа к -1.7.
+  EXPECT_NEAR(cmd.q[2], s.q[2] + 35.55F / 60.F, 1e-3);
+  EXPECT_GT(cmd.q[2], s.q[2] + 0.5F);
+}
+
 TEST(Controller, RefusesStartOutsideLimits)
 {
   const auto cfg = PolicyConfig::load(kModels + "/deploy.yaml");

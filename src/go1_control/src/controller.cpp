@@ -70,11 +70,11 @@ void Controller::idle()
 }
 
 Vec12 Controller::filter_target(
-  const Vec12 & goal, const RobotState & state, const Vec12 & kp, const Vec12 & kd)
+  const Vec12 & goal, const RobotState & state, const Vec12 & kp, const Vec12 & kd,
+  bool reject_on_torque)
 {
   // Тот же фильтр, что в обучении (RateLimitedJointPositionAction) и policy.py:
-  // границы -> шаг не больше max_delta от прошлой цели -> проверка моментов,
-  // при отказе любой оси повторяется ВСЯ прошлая цель.
+  // границы -> шаг не больше max_delta от прошлой цели -> проверка моментов.
   Vec12 candidate{};  // порядок актора
   bool clipped = false;
   for (int i = 0; i < kJoints; ++i) {
@@ -90,13 +90,30 @@ Vec12 Controller::filter_target(
     ++stats_.step_clips;
   }
   if (config_.check_torques) {
+    bool clamped = false;
     for (int i = 0; i < kJoints; ++i) {
       const int sdk = config_.action_to_sdk[i];
+      const float limit = config_.torque_limits[i];
       const float torque = kp[sdk] * (candidate[i] - state.q[sdk]) - kd[sdk] * state.dq[sdk];
-      if (!std::isfinite(torque) || std::abs(torque) > config_.torque_limits[i]) {
+      if (std::isfinite(torque) && std::abs(torque) <= limit) {
+        continue;
+      }
+      if (reject_on_torque || !(kp[sdk] > 0.F) || !std::isfinite(state.q[sdk]) ||
+        !std::isfinite(state.dq[sdk]))
+      {
+        // Политика: при отказе любой оси повторяется ВСЯ прошлая цель (как в обучении).
         ++stats_.torque_rejects;
         return target_;
       }
+      // Подъём: цель, при которой расчётный момент ровно на пределе (со знаком ошибки).
+      const float tau = std::min(std::max(torque, -limit), limit);
+      const float clamped_target = state.q[sdk] + (tau + kd[sdk] * state.dq[sdk]) / kp[sdk];
+      candidate[i] = std::min(std::max(clamped_target, config_.target_lower[i]),
+          config_.target_upper[i]);
+      clamped = true;
+    }
+    if (clamped) {
+      ++stats_.torque_clamps;
     }
   }
   Vec12 result{};
@@ -161,7 +178,7 @@ std::optional<MotorCommand> Controller::update(
       const int sdk = config_.action_to_sdk[i];
       goal[i] = initial_q_[sdk] + (config_.default_q[sdk] - initial_q_[sdk]) * s;
     }
-    target_ = filter_target(goal, state, kp, kd);
+    target_ = filter_target(goal, state, kp, kd, false);
     last_action_.fill(0.F);
     policy_started_ = false;  // после стойки политика начинается с чистой истории
     return make_command(kp, kd);
@@ -189,7 +206,7 @@ std::optional<MotorCommand> Controller::update(
       throw std::runtime_error("non-finite action target");
     }
   }
-  target_ = filter_target(goal, state, kp, kd);
+  target_ = filter_target(goal, state, kp, kd, true);
   last_action_ = raw;  // как в Isaac Lab: сырой выход актора до отсечки
   ++stats_.inferences;
   return make_command(kp, kd);

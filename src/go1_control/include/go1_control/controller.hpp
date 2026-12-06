@@ -38,6 +38,7 @@ struct ControllerStats
   uint64_t inferences = 0;
   uint64_t torque_rejects = 0;
   uint64_t step_clips = 0;
+  uint64_t torque_clamps = 0;     // стойка: тактов, где цель поджата к пределу момента
 };
 
 class Controller
@@ -68,8 +69,11 @@ public:
   std::optional<MotorCommand> update(double now, const RobotState & state, const Vec3 & command);
 
 private:
+  // reject_on_torque=true (политика): при превышении момента повторить ВСЮ прошлую цель,
+  // как в обучении. false (подъём): поджать цель каждого сустава к пределу момента,
+  // иначе под весом цель «замерзает» и собака не встаёт.
   Vec12 filter_target(const Vec12 & goal_action_order, const RobotState & state, const Vec12 & kp,
-    const Vec12 & kd);
+    const Vec12 & kd, bool reject_on_torque);
   MotorCommand make_command(const Vec12 & kp, const Vec12 & kd) const;
 
   const PolicyConfig & config_;

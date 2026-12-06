@@ -1,8 +1,18 @@
+"""Разработка: go1_control в сухом прогоне (моторам ничего не отправляется).
+
+Боевой запуск — контейнер go1_control (см. src/go1_control/RUNBOOK.md).
+"""
 from launch import LaunchDescription
-from launch_ros.actions import Node
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
+
 
 def generate_launch_description():
     return LaunchDescription([
-        Node(package='go1_control', executable='command_gate',
-             parameters=[{'source': 'disabled'}], output='screen'),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution(
+                [FindPackageShare('go1_control'), 'launch', 'go1_control.launch.py'])),
+            launch_arguments={'enable_motion': 'false'}.items()),
     ])
