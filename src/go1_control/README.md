@@ -48,9 +48,10 @@ CPython и вызывает `Go1Client` напрямую, без отдельн�
 | `local_ip` / `local_port` | 192.168.123.16 / 8090 | адрес головного Jetson в сети `192.168.123.0/24` (`ip -br -4 addr`) |
 | `peer_ip` / `peer_port` | 192.168.123.10 / 8007 | низкоуровневый MCU |
 | `state_timeout`, `command_timeout`, `power_factor` | 0.02, 0.05, 9 | передаются в `Go1Client` (как в `CONFIG.json` форка) |
-| `request_telemetry` | false | стартовый пакет `mode=0`, если MCU молчит. Только на закреплённом роботе |
+| `request_telemetry` | true | стартовый пакет `mode=0` раз в 1 с, пока MCU молчит (только `enable_motion=true`, только в idle/damping). Go1 не шлёт LowState без первого пакета |
 | `kp`, `kd` | из deploy.yaml (Kp40-Task1 и Kp40: 40 / 1.0) | 3 числа — hip/thigh/calf; 12 — порядок SDK. Для Kp40-Task1 и Kp40 не задавать. **Только для запасной v6** (`models/v6_sim`) нужен `kd: [1.0, 2.0, 2.0]`: в симуляции демпфирование давало вязкое трение MJCF |
-| `stand_kp`, `stand_kd` | как `kp`, `kd` | коэффициенты на подъёме |
+| `wz_trim` | 0.05 | добавка к wz при vx > 0.02 (рад/с, + влево): компенсация увода конкретной собаки. Меняется на ходу (`ros2 param set /go1_control wz_trim 0.0`, в телеуправлении `:trim`), с удержанием курса работает как прямая связь |
+| `stand_kp`, `stand_kd` | 60, 2 (в yaml) | коэффициенты на подъёме. Под весом цель сустава поджимается к пределу момента (`clamp`), а не отбрасывается целиком, как у политики |
 | `damp_kd` | [2, 2, 2] | демпфирование при остановке |
 | `stand_duration`, `settle_duration` | 3.0, 1.0 с | подъём и выдержка |
 | `command_source` | topic | `topic` — `/cmd_vel`; `remote` — стики пульта (левый: vx/vy, правый X: wz) |

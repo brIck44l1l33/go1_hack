@@ -15,8 +15,11 @@
   t        подъём: встать и включить политику (~/start)
   x        ДЕМПФИРОВАНИЕ: собака мягко ложится (~/stop). Аварийно - L2+B на пульте
   w / s    vx текущего режима +/- шаг       a / d   wz текущего режима +/- шаг (a - влево)
-  :        ввод значения: ":vx 0.35", ":wz -0.5", ":r 3.5" (радиус дуги), ":step 0.02"
+  :        ввод значения: ":vx 0.35", ":wz -0.5", ":r 3.5" (радиус дуги), ":step 0.02",
+           ":trim 0.05" (добавка узла к wz при ходьбе вперёд, + влево; 0 - выключить),
+           ":ykp 2.0" (жёсткость удержания курса, по умолчанию 1.5)
   h        удержание курса на прямой (yaw_hold) вкл/выкл
+  [ / ]    поправка wz при ходьбе вперёд (wz_trim) -0.01 / +0.01 рад/с (+ влево)
   r        обнулить счётчик угла поворота
   q        выход (команда 0; собака продолжит стоять под политикой)
 
@@ -111,6 +114,14 @@ class Teleop(Node):
     def set_bool(self, name, value):
         p = Parameter(name=name, value=ParameterValue(type=ParameterType.PARAMETER_BOOL,
                                                       bool_value=value))
+        if self.param_cli.wait_for_service(timeout_sec=2.0):
+            self.param_cli.call_async(SetParameters.Request(parameters=[p]))
+            return True
+        return False
+
+    def set_double(self, name, value):
+        p = Parameter(name=name, value=ParameterValue(type=ParameterType.PARAMETER_DOUBLE,
+                                                      double_value=float(value)))
         if self.param_cli.wait_for_service(timeout_sec=2.0):
             self.param_cli.call_async(SetParameters.Request(parameters=[p]))
             return True
@@ -223,6 +234,11 @@ def main():
                     yaw_hold = not node.stats.get('yaw_hold', yaw_hold)
                     ok = node.set_bool('yaw_hold.enabled', yaw_hold)
                     note(f'удержание курса: {"ВКЛ" if yaw_hold else "выкл"}' + ('' if ok else ' (узел недоступен)'))
+                elif k in '[]':
+                    cur = float(node.stats.get('wz_trim', 0.0))
+                    new = max(-0.2, min(0.2, round(cur + (0.01 if k == ']' else -0.01), 3)))
+                    ok = node.set_double('wz_trim', new)
+                    note(f'trim wz: {new:+.2f}' + ('' if ok else ' (узел недоступен)'))
                 elif k == 'r':
                     with node.lock:
                         node.turned = 0.0
@@ -247,6 +263,14 @@ def main():
                             if abs(val) < 0.3:
                                 raise ValueError
                             sp['arc'][1] = clamp_w(sp['arc'][0] / val)
+                        elif key == 'trim':
+                            if abs(val) > 0.2:
+                                raise ValueError
+                            if not node.set_double('wz_trim', val):
+                                raise ValueError
+                        elif key == 'ykp':
+                            if not 0.0 <= val <= 5.0 or not node.set_double('yaw_hold.kp', val):
+                                raise ValueError
                         elif key == 'step':
                             step = max(0.005, min(0.2, val))
                         else:
@@ -271,7 +295,8 @@ def main():
             lines = [
                 f'{B}Go1 телеуправление{E}   фаза: {phc}{B}{ph}{E}   '
                 f'motion: {"ВКЛ" if st.get("enable_motion") else Y + "сухой прогон" + E}   '
-                f'курс: {"держим" if st.get("yaw_hold", yaw_hold) else "-"}',
+                f'курс: {"держим" if st.get("yaw_hold", yaw_hold) else "-"}   '
+                f'trim wz: {st.get("wz_trim", 0.0):+.2f} ([ ])   ykp: {st.get("yaw_kp", 1.5):.1f}',
                 '',
                 f'  РЕЖИМ: {C}{B}{MODES[mode]:<9}{E} {time.monotonic() - mode_t:5.1f} с',
                 f'  {"1 ПРЯМАЯ":<12} vx {sp["straight"][0]:+.2f} м/с',
@@ -286,7 +311,7 @@ def main():
                 f'   телеметрия {age * 1e3:5.0f} мс' + (f'  {R}НЕТ ТЕЛЕМЕТРИИ{E}' if age > 0.5 else '')
                 + (f'  {R}POWERPROTECT{E}' if st.get('tripped') else ''),
                 '',
-                f'  t встать | 1 2 3 режим | пробел стоять | x ЛЕЧЬ | w/s vx | a/d wz | : ввод | h курс | q выход',
+                f'  t встать | 1 2 3 режим | пробел стоять | x ЛЕЧЬ | w/s vx | a/d wz | [ ] trim | : ввод | h курс | q выход',
             ]
             if mode != 'stop' and ph != 'policy':
                 lines.append(f'  {Y}фаза {ph}: команда не исполняется, сначала t{E}')
