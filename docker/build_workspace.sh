@@ -7,10 +7,19 @@ command -v colcon
 
 case "${1:?Set head or camera}" in
   head)
-    python3 -c 'import dataclasses, rclpy, robot_interface; from ucl.go1 import Go1Client'
+    python3 -c 'import rclpy, robot_interface; from ucl.go1 import Go1Client'
 
-    colcon build --merge-install --cmake-args \
-      -DCMAKE_BUILD_TYPE=Release
+    export MAKEFLAGS="-j${BUILD_JOBS:-4}"
+    export CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS:-4}"
+
+    colcon build --merge-install \
+      --executor sequential \
+      --cmake-args \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_TESTING=OFF \
+      -DONNXRUNTIME_ROOT=/opt/onnxruntime
+
+    rm -rf build log
     ;;
 
   vision)

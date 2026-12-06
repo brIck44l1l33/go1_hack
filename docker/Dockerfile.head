@@ -1,9 +1,9 @@
-ARG BASE_IMAGE=registry.cookcloud.ru/base_images/ros2-base-humble-jetson:v1.0.1
+ARG BASE_IMAGE=registry.cookcloud.ru/base_images/ros2-base-humble-arm64:v1.0.1
 
 FROM ${BASE_IMAGE} AS head-realsense
 
 ARG ROS_DISTRO=humble
-ARG ROS_SETUP_FILE=/opt/ros/humble/install/setup.bash
+ARG ROS_SETUP_FILE=/opt/ros/humble/setup.bash
 ARG BUILD_JOBS=4
 
 ENV ROS_DISTRO=${ROS_DISTRO} ROS_SETUP_FILE=${ROS_SETUP_FILE}
@@ -20,6 +20,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libusb-1.0-0-dev \
     libudev-dev \
     libssl-dev \
+    libopencv-dev \
+    cmake \
+    python3-colcon-common-extensions \
+    ros-${ROS_DISTRO}-cv-bridge \
+    ros-${ROS_DISTRO}-image-transport \
+    ros-${ROS_DISTRO}-compressed-image-transport \
+    ros-${ROS_DISTRO}-rclcpp-components \
     pkg-config \
     git \
     && rm -rf /var/lib/apt/lists/*
@@ -83,6 +90,73 @@ RUN set -eo pipefail; \
 
 WORKDIR /opt/realsense_ws
 
+# CMake directory discovery workaround under ARM64 QEMU
+RUN <<'GO1_CMAKE_FIX'
+set -eu
+
+mkdir -p /opt/go1/cmake-workaround/bin
+
+cat > /tmp/cmake_readdir.c <<'C'
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <dlfcn.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int is_cmake(void)
+{
+    return program_invocation_short_name &&
+           strcmp(program_invocation_short_name, "cmake") == 0;
+}
+
+struct dirent *readdir(DIR *dir)
+{
+    int saved = errno;
+    struct dirent *(*real_fn)(DIR *) =
+        dlsym(RTLD_NEXT, "readdir");
+
+    if (!real_fn)
+        abort();
+
+    errno = is_cmake() ? 0 : saved;
+    return real_fn(dir);
+}
+
+struct dirent64 *readdir64(DIR *dir)
+{
+    int saved = errno;
+    struct dirent64 *(*real_fn)(DIR *) =
+        dlsym(RTLD_NEXT, "readdir64");
+
+    if (!real_fn)
+        abort();
+
+    errno = is_cmake() ? 0 : saved;
+    return real_fn(dir);
+}
+C
+
+gcc -O2 -shared -fPIC \
+    /tmp/cmake_readdir.c \
+    -o /opt/go1/cmake-workaround/libreaddir.so \
+    -ldl
+
+cat > /opt/go1/cmake-workaround/bin/cmake <<'SH'
+#!/bin/sh
+export LD_PRELOAD="/opt/go1/cmake-workaround/libreaddir.so${LD_PRELOAD:+:$LD_PRELOAD}"
+exec /usr/bin/cmake "$@"
+SH
+
+chmod +x /opt/go1/cmake-workaround/bin/cmake
+rm /tmp/cmake_readdir.c
+
+/opt/go1/cmake-workaround/bin/cmake --version
+GO1_CMAKE_FIX
+
+ENV PATH="/opt/go1/cmake-workaround/bin:${PATH}"
+
+
 RUN set -eo pipefail; \
     source /opt/go1/source_ros.sh; \
     export MAKEFLAGS="-j${BUILD_JOBS}"; \
@@ -141,17 +215,38 @@ CMD ["ros2", "launch", "go1_aruco_detector", "aruco.launch.py"]
 
 FROM head-realsense AS head
 
+ARG ORT_VERSION=1.22.0
+ARG FDS_RELEASE=https://github.com/Urika000/free-dog-unitree-safety/releases/download/v0.1.0-beta.3
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libboost-dev libmsgpack-dev \
+        build-essential cmake curl ca-certificates \
+        python3-pip python3-dev pybind11-dev libyaml-cpp-dev ros-${ROS_DISTRO}-ament-cmake-python \
+        python3-colcon-common-extensions \
+        ros-${ROS_DISTRO}-ament-cmake ros-${ROS_DISTRO}-rclcpp \
+        ros-${ROS_DISTRO}-geometry-msgs ros-${ROS_DISTRO}-sensor-msgs \
+        ros-${ROS_DISTRO}-std-msgs ros-${ROS_DISTRO}-std-srvs \
+        ros-${ROS_DISTRO}-launch-ros ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+        ros-${ROS_DISTRO}-rclpy ros-${ROS_DISTRO}-rcl-interfaces python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
-# FreeDog SDK installation.
-COPY config/freedog_sdk.lock.json /opt/go1/freedog_sdk.lock.json
-COPY docker/source_ros.sh docker/install_freedog_sdk.py /opt/go1/
-
-RUN source /opt/go1/source_ros.sh \
-    && python3 /opt/go1/install_freedog_sdk.py \
-       --lock /opt/go1/freedog_sdk.lock.json --prefix /opt/go1-sdk
+# ONNX Runtime C++. Готовых архивов Microsoft под linux-aarch64 на GitHub нет (404), поэтому:
+# библиотека - из официального wheel onnxruntime с PyPI (в нём есть libonnxruntime.so с C API),
+# заголовки C/C++ API той же версии - из репозитория (docker/onnxruntime-1.22.0, MIT).
+COPY docker/onnxruntime-${ORT_VERSION}/include /opt/onnxruntime/include
+RUN mkdir -p /tmp/ort /opt/onnxruntime/lib \
+    && pip3 download --no-deps --only-binary=:all: -d /tmp/ort "onnxruntime==${ORT_VERSION}" \
+    && python3 -c "import glob, zipfile; z = zipfile.ZipFile(glob.glob('/tmp/ort/*.whl')[0]); \
+[open('/opt/onnxruntime/lib/' + n.rsplit('/', 1)[1], 'wb').write(z.read(n)) for n in z.namelist() \
+ if n.startswith('onnxruntime/capi/libonnxruntime')]" \
+    && cd /opt/onnxruntime/lib \
+    && ln -sf "libonnxruntime.so.${ORT_VERSION}" libonnxruntime.so.1 \
+    && ln -sf libonnxruntime.so.1 libonnxruntime.so \
+    && rm -rf /tmp/ort \
+    && echo /opt/onnxruntime/lib > /etc/ld.so.conf.d/onnxruntime.conf && ldconfig \
+    && test -f /opt/onnxruntime/include/onnxruntime_cxx_api.h && ls -l /opt/onnxruntime/lib
+RUN pip3 install --no-cache-dir \
+        "${FDS_RELEASE}/free_dog_unitree_safety-0.1.0b3-cp310-cp310-linux_$(uname -m).whl" \
+    && python3 -c 'import robot_interface; from ucl.go1 import Go1Client'
 
 # Build project workspace.
 WORKDIR /opt/go1_ws
@@ -161,6 +256,21 @@ COPY config/ config/
 COPY docker/build_workspace.sh docker/overlay_entrypoint.sh /opt/go1/
 
 RUN bash /opt/go1/build_workspace.sh head
+
+RUN source /opt/go1/source_ros.sh \
+    && source /opt/go1_ws/install/local_setup.bash \
+    && ros2 pkg executables go1_control | grep -Fx 'go1_control command_gate'
+
+RUN source /opt/go1/source_ros.sh \
+    && source /opt/go1_ws/install/local_setup.bash \
+    && ros2 pkg executables go1_control | grep -Fx 'go1_control go1_control_node'
+
+RUN source /opt/go1/source_ros.sh \
+    && source /opt/go1_ws/install/local_setup.bash \
+    && ros2 pkg executables go1_aruco_detector \
+    && ros2 pkg executables go1_perception \
+    && ros2 pkg executables realsense2_camera
+
 
 COPY docker/entrypoint.sh /entrypoint.sh
 
